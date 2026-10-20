@@ -175,9 +175,15 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 case "DISCARD_ITEM" -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long itemId = root.get("itemId").asLong();
-                    Long inventoryId = root.get("inventoryId").asLong();
 
-                    handleDiscardItem(campaignCode, itemId, inventoryId);
+                    handleDiscardItem(campaignCode, itemId);
+                }
+                case "CHANGE_INVENTORY_CAPACITY" -> {
+                    String campaignCode = root.get("campaignCode").asString();
+                    Long inventoryId = root.get("inventoryId").asLong();
+                    Double capacity = root.get("capacity").asDouble();
+
+                    handleChangeInventoryCapacity(campaignCode, inventoryId, capacity);
                 }
                 default -> broadcaster.sendError(session, "Unknown message type: " + type);
             }
@@ -364,9 +370,15 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     }
 
     // Inventory Handlers
-    private void handleDiscardItem(String campaignCode, Long itemId, Long inventoryId) {
-        inventoryService.discardItem(itemId, inventoryId);
-        Long itemOwnerId = campaignService.getItemOwner(itemId).getId();
-        broadcaster.notifyInventoryChange(campaignCode, itemOwnerId, this.playerService);
+    private void handleDiscardItem(String campaignCode, Long itemId) {
+        Player itemOwner = campaignService.getItemOwner(itemId);
+        inventoryService.discardItem(itemOwner.getId(), itemOwner.getInventory().getId());
+        broadcaster.notifyInventoryChange(campaignCode, itemOwner.getId(), this.playerService);
+    }
+
+    private void handleChangeInventoryCapacity(String campaignCode, Long inventoryId, Double capacity) {
+        inventoryService.changeInventoryCapacity(inventoryId, capacity);
+        Long inventoryOwnerId = campaignService.getInventoryOwner(inventoryId).getId();
+        broadcaster.notifyInventoryChange(campaignCode, inventoryOwnerId, this.playerService);
     }
 }

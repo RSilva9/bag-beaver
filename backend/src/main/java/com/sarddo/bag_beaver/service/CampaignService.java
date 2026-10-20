@@ -47,22 +47,27 @@ public class CampaignService {
         return campaign.getDmSecret().equals(dmSecret);
     }
 
-    public void createCampaign(String name, String dmSecret) {
+    public Campaign createCampaign(String name, String dmSecret) {
         String newCode;
         do {
             newCode = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         }
         while(campaignRepository.existsById(newCode));
 
-        campaignRepository.save(
-                new Campaign(newCode, name, dmSecret)
-        );
+        Campaign campaign = new Campaign(newCode, name, dmSecret);
+        campaignRepository.save(campaign);
+        return campaign;
     }
 
     public Player getItemOwner(Long itemId) {
         return playerRepository.findByInventory_Items_Id(itemId)
                 .or(() -> playerRepository.findByInventory_Items_Bag_Items_Id(itemId))
                 .orElseThrow(() -> new EntityNotFoundException("Item owner not found"));
+    }
+
+    public Player getInventoryOwner(Long inventoryId) {
+        return playerRepository.findByInventory_Id(inventoryId)
+                .orElseThrow(() -> new EntityNotFoundException("Inventory owner not found"));
     }
 
     @Transactional
@@ -72,7 +77,6 @@ public class CampaignService {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new EntityNotFoundException("Player not found"));
         campaign.addPlayer(player);
-        player.setCampaign(campaign);
     }
 
     @Transactional

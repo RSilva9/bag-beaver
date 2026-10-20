@@ -51,6 +51,11 @@ public class Inventory {
         }
         this.items.add(item);
     }
+    public void setCapacity(Double capacity) {
+        if(capacity < this.getUsedSize()) {
+            throw new IllegalStateException("Capacity cannot be lower than currently used size.");
+        }
+    }
     public void removeItem(Item item) {
         this.items.remove(item);
     }

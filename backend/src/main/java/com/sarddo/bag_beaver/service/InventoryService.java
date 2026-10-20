@@ -23,6 +23,12 @@ public class InventoryService {
         return inventory;
     }
 
+    public void changeInventoryCapacity(Long inventoryId, Double capacity) {
+        Inventory inventory = inventoryRepository.findById(inventoryId)
+                .orElseThrow(() -> new EntityNotFoundException("Inventory not found."));
+        inventory.setCapacity(capacity);
+    }
+
     public void addItemToInventory(Long itemId, Long inventoryId) {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found."));
