@@ -1,5 +1,6 @@
 package com.sarddo.bag_beaver.service;
 
+import com.sarddo.bag_beaver.dto.PlayerSummary;
 import com.sarddo.bag_beaver.model.*;
 import com.sarddo.bag_beaver.repository.CampaignRepository;
 import com.sarddo.bag_beaver.repository.DroppedItemRepository;

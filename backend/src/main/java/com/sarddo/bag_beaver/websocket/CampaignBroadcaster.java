@@ -5,7 +5,7 @@ import com.sarddo.bag_beaver.model.Player;
 import com.sarddo.bag_beaver.model.PlayerRole;
 import com.sarddo.bag_beaver.service.CampaignService;
 import com.sarddo.bag_beaver.service.PlayerService;
-import com.sarddo.bag_beaver.service.PlayerSummary;
+import com.sarddo.bag_beaver.dto.PlayerSummary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;

@@ -251,7 +251,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
         Map<String, Object> message = Map.of(
                 "type", "CAMPAIGN_JOINED_AS_DM",
-                "player", campaign
+                "campaign", campaign
         );
         connections.put(session, new Connection(campaignCode, null, PlayerRole.DM));
         broadcaster.sendJson(session, message);
@@ -335,7 +335,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         Item item = itemService.createItem(name, description, size);
         Map<String, Object> message = Map.of(
                 "type", "ITEM_CREATED",
-                "playerId", item.getId()
+                "itemId", item.getId()
         );
         Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
         dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
@@ -345,7 +345,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         itemService.deleteItem(itemId);
         Map<String, Object> message = Map.of(
                 "type", "ITEM_DELETED",
-                "playerId", itemId
+                "itemId", itemId
         );
         Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
         dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
@@ -372,7 +372,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     // Inventory Handlers
     private void handleDiscardItem(String campaignCode, Long itemId) {
         Player itemOwner = campaignService.getItemOwner(itemId);
-        inventoryService.discardItem(itemOwner.getId(), itemOwner.getInventory().getId());
+        inventoryService.discardItem(itemId, itemOwner.getInventory().getId());
         broadcaster.notifyInventoryChange(campaignCode, itemOwner.getId(), this.playerService);
     }
 
