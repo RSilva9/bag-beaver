@@ -1,11 +1,13 @@
 package com.sarddo.bag_beaver.websocket;
 
+import com.sarddo.bag_beaver.dto.*;
 import com.sarddo.bag_beaver.model.*;
 import com.sarddo.bag_beaver.service.CampaignService;
 import com.sarddo.bag_beaver.service.InventoryService;
 import com.sarddo.bag_beaver.service.ItemService;
 import com.sarddo.bag_beaver.service.PlayerService;
 import jakarta.persistence.EntityNotFoundException;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -14,14 +16,15 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class CampaignWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final Map<WebSocketSession, Connection> connections = new ConcurrentHashMap<>();
+    private final Map<WebSocketSession, Connection> connections;
     private final CampaignService campaignService;
     private final PlayerService playerService;
     private final ItemService itemService;
@@ -39,15 +42,16 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         this.itemService = itemService;
         this.inventoryService = inventoryService;
         this.broadcaster = broadcaster;
+        this.connections = broadcaster.getConnections();
     }
 
     @Override
-    public void afterConnectionEstablished(WebSocketSession session) {
+    public void afterConnectionEstablished(@NonNull  WebSocketSession session) {
         System.out.println("Connection established! Session:" + session);
     }
 
     @Override
-    protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
+    protected void handleTextMessage(@NonNull WebSocketSession session, @NonNull TextMessage message) throws Exception {
         try {
             JsonNode root = objectMapper.readTree(message.getPayload());
             String type = root.get("type").asString();
@@ -72,24 +76,24 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
                     handleJoinCampaignAsDM(session, campaignCode, dmSecret);
                 }
-                case "ADD_PLAYER_TO_CAMPAIGN" -> {
+                case "ADD_PLAYER_TO_CAMPAIGN" -> requireDM(session, ()-> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long playerId = root.get("playerId").asLong();
 
                     handleAddPlayerToCampaign(campaignCode, playerId);
-                }
-                case "REMOVE_PLAYER_FROM_CAMPAIGN" -> {
+                });
+                case "REMOVE_PLAYER_FROM_CAMPAIGN" -> requireDM(session, ()-> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long playerId = root.get("playerId").asLong();
 
                     handleRemovePlayerFromCampaign(campaignCode, playerId);
-                }
-                case "DELETE_PLAYER" -> {
+                });
+                case "DELETE_PLAYER" -> requireDM(session, ()-> {
                     Long playerId = root.get("playerId").asLong();
 
                     handleDeletePlayer(session, playerId);
-                }
-                case "GRANT_ITEM_TO_PLAYER" -> requireRole(session, PlayerRole.DM, () -> {
+                });
+                case "GRANT_ITEM_TO_PLAYER" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
                     String itemName = root.get("itemName").asString();
                     String itemDescription = root.get("itemDescription").asString();
@@ -106,14 +110,14 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
                     handleDropItem(campaignCode, playerId, itemId, note);
                 }
-                case "PICK_UP_ITEM" -> requireRole(session, PlayerRole.DM, () -> {
+                case "PICK_UP_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long playerId = root.get("playerId").asLong();
                     Long itemId = root.get("itemId").asLong();
 
                     handlePickUpItem(campaignCode, playerId, itemId);
                 });
-                case "CREATE_PLAYER" -> requireRole(session, PlayerRole.DM, () -> {
+                case "CREATE_PLAYER" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
                     String playerName = root.get("playerName").asString();
                     Double inventoryCapacity = root.get("inventoryCapacity").asDouble();
@@ -137,7 +141,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
                     handleMoveInOrOutOfBag(campaignCode, itemId, bagId, into, playerId);
                 }
-                case "CREATE_ITEM" -> requireRole(session, PlayerRole.DM, () -> {
+                case "CREATE_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
                     String itemName = root.get("itemName").asString();
                     String itemDescription = root.get("itemDescription").asString();
@@ -145,7 +149,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
                     handleCreateItem(campaignCode, itemName, itemDescription, itemSize);
                 });
-                case "DELETE_ITEM" -> requireRole(session, PlayerRole.DM, () -> {
+                case "DELETE_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long itemId = root.get("itemId").asLong();
 
@@ -195,12 +199,12 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     }
 
     @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+    public void afterConnectionClosed(@NonNull WebSocketSession session, @NonNull CloseStatus status) {
         System.out.println("Connection closed! Session:" + session);
         connections.remove(session);
     }
 
-    private void requireRole(WebSocketSession session, PlayerRole requiredRole, Runnable action) {
+    private void requireDM(WebSocketSession session, Runnable action) {
         Connection conn = connections.get(session);
 
         if(conn == null) {
@@ -208,12 +212,23 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
             return;
         }
 
-        if(!conn.role().equals(requiredRole)) {
-            broadcaster.sendError(session, "ACCESS DENIED: You need " + requiredRole + " privileges");
+        if(!conn.role().equals(PlayerRole.DM)) {
+            broadcaster.sendError(session, "ACCESS DENIED: You need DM privileges");
             return;
         }
 
         action.run();
+    }
+
+    private void replaceOldSession(Optional<WebSocketSession> old, WebSocketSession current) {
+        old.filter(s -> s != current).ifPresent(s -> {
+            connections.remove(s);
+            try {
+                s.close();
+            } catch (IOException e) {
+                System.out.println("Couldn't close session");
+            }
+        });
     }
 
     // Campaign Handlers
@@ -223,20 +238,24 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void handleGetCampaigns(WebSocketSession session) {
+        List<CampaignSummary> campaigns = campaignService.getCampaigns();
+
         Map<String, Object> message = Map.of(
                 "type", "CAMPAIGN_LIST",
-                "campaigns", campaignService.getCampaigns()
+                "campaigns", campaigns
         );
         broadcaster.sendJson(session, message);
     }
 
     private void handleJoinCampaign(WebSocketSession session, String campaignCode, String playerName) {
-        Player player = playerService.getPlayerByName(campaignCode, playerName);
+        PlayerDTO player = playerService.getPlayerByName(campaignCode, playerName);
+        replaceOldSession(broadcaster.findSessionByPlayerId(campaignCode, player.id()), session);
+
         Map<String, Object> message = Map.of(
                 "type", "CAMPAIGN_JOINED",
                 "player", player
         );
-        connections.put(session, new Connection(campaignCode, player.getId(), PlayerRole.PLAYER));
+        connections.put(session, new Connection(campaignCode, player.id(), PlayerRole.PLAYER));
         broadcaster.sendJson(session, message);
         broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
     }
@@ -247,11 +266,13 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
             broadcaster.sendError(session, "ACCESS DENIED: Incorrect DM secret");
             return;
         }
-        Campaign campaign = campaignService.getCampaignByCode(campaignCode);
 
+        DMCampaignData data = campaignService.getDMCampaignData(campaignCode);
+
+        replaceOldSession(broadcaster.findDmSession(campaignCode), session);
         Map<String, Object> message = Map.of(
                 "type", "CAMPAIGN_JOINED_AS_DM",
-                "campaign", campaign
+                "campaign", data
         );
         connections.put(session, new Connection(campaignCode, null, PlayerRole.DM));
         broadcaster.sendJson(session, message);
@@ -263,8 +284,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 "type", "PLAYER_ADDED",
                 "playerId", playerId
         );
-        Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
-        dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
+        broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
     }
 
     private void handleRemovePlayerFromCampaign(String campaignCode, Long playerId) {
@@ -315,8 +335,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 "type", "PLAYER_CREATED",
                 "playerId", player.getId()
         );
-        Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
-        dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
+        broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
     }
 
     private void handleTransferItem(String campaignCode, Long giverId, Long getterId, Long itemId) {
@@ -347,8 +366,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 "type", "ITEM_DELETED",
                 "itemId", itemId
         );
-        Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
-        dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
+        broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
     }
 
     private void handleChangeItemSize(String campaignCode, Long itemId, Double size) {

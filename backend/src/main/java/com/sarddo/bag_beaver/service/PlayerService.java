@@ -1,5 +1,6 @@
 package com.sarddo.bag_beaver.service;
 
+import com.sarddo.bag_beaver.dto.PlayerDTO;
 import com.sarddo.bag_beaver.model.*;
 import com.sarddo.bag_beaver.repository.ItemRepository;
 import com.sarddo.bag_beaver.repository.PlayerRepository;
@@ -22,14 +23,18 @@ public class PlayerService {
         this.inventoryService = inventoryService;
     }
 
-    public Player getPlayer(String campaignCode, Long playerId) {
-        return playerRepository.findByIdAndCampaignCode(playerId, campaignCode)
+    @Transactional
+    public PlayerDTO getPlayer(String campaignCode, Long playerId) {
+        Player player = playerRepository.findByIdAndCampaignCode(playerId, campaignCode)
                 .orElseThrow(() -> new EntityNotFoundException("Player not found."));
+        return PlayerDTO.from(player);
     }
 
-    public Player getPlayerByName(String campaignCode, String playerName) {
-        return playerRepository.findByNameAndCampaignCode(playerName, campaignCode)
+    @Transactional
+    public PlayerDTO getPlayerByName(String campaignCode, String playerName) {
+        Player player = playerRepository.findByNameAndCampaignCode(playerName, campaignCode)
                 .orElseThrow(() -> new EntityNotFoundException("Player not found."));
+        return PlayerDTO.from(player);
     }
 
     @Transactional

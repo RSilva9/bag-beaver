@@ -1,5 +1,8 @@
 package com.sarddo.bag_beaver.service;
 
+import com.sarddo.bag_beaver.dto.CampaignSummary;
+import com.sarddo.bag_beaver.dto.DMCampaignData;
+import com.sarddo.bag_beaver.dto.DroppedItemDTO;
 import com.sarddo.bag_beaver.dto.PlayerSummary;
 import com.sarddo.bag_beaver.model.*;
 import com.sarddo.bag_beaver.repository.CampaignRepository;
@@ -38,8 +41,16 @@ public class CampaignService {
                 .orElseThrow(() -> new EntityNotFoundException("Campaign not found"));
     }
 
-    public List<Campaign> getCampaigns() {
-        return campaignRepository.findAll();
+    @Transactional
+    public DMCampaignData getDMCampaignData(String campaignCode) {
+        Campaign campaign = this.getCampaignByCode(campaignCode);
+        return DMCampaignData.from(campaign);
+    }
+
+    public List<CampaignSummary> getCampaigns() {
+        return campaignRepository.findAll().stream()
+                .map(CampaignSummary::from)
+                .toList();
     }
 
     public Boolean validateDmSecret(String campaignCode, String dmSecret) {
@@ -112,6 +123,9 @@ public class CampaignService {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
 
+        if(!getItemOwner(itemId).getId().equals(playerId)){
+            throw new EntityNotFoundException("Player does not own the item");
+        }
         droppedItemRepository.save(new DroppedItem(campaign, item, note));
         player.getInventory().removeItem(item);
     }
@@ -138,9 +152,11 @@ public class CampaignService {
     }
 
     @Transactional
-    public List<DroppedItem> getDroppedItems(String campaignCode) {
+    public List<DroppedItemDTO> getDroppedItems(String campaignCode) {
         Campaign campaign = campaignRepository.findById(campaignCode)
                 .orElseThrow(() -> new EntityNotFoundException("Campaign not found"));
-        return campaign.getDroppedItems();
+        return campaign.getDroppedItems().stream()
+                .map(DroppedItemDTO::from)
+                .toList();
     }
 }

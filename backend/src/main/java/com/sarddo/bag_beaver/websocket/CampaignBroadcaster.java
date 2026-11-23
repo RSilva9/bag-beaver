@@ -1,5 +1,8 @@
 package com.sarddo.bag_beaver.websocket;
 
+import com.sarddo.bag_beaver.dto.DroppedItemDTO;
+import com.sarddo.bag_beaver.dto.InventoryDTO;
+import com.sarddo.bag_beaver.dto.PlayerDTO;
 import com.sarddo.bag_beaver.model.DroppedItem;
 import com.sarddo.bag_beaver.model.Player;
 import com.sarddo.bag_beaver.model.PlayerRole;
@@ -14,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -62,7 +66,7 @@ public class CampaignBroadcaster {
     public Optional<WebSocketSession> findSessionByPlayerId(String campaignCode, Long playerId) {
         return connections.entrySet().stream()
                 .filter(entry -> entry.getValue().campaignCode().equals(campaignCode)
-                        && entry.getValue().playerId().equals(playerId))
+                        && Objects.equals(entry.getValue().playerId(), playerId))
                 .map(Map.Entry::getKey)
                 .findFirst();
     }
@@ -106,10 +110,11 @@ public class CampaignBroadcaster {
     }
 
     public void notifyInventoryChange(String campaignCode, Long playerId, PlayerService playerService) {
-        Player updatedPlayer = playerService.getPlayer(campaignCode, playerId);
+        PlayerDTO updatedPlayer = playerService.getPlayer(campaignCode, playerId);
+
         Map<String, Object> playerPayload = Map.of(
                 "type", "INVENTORY_UPDATED",
-                "inventory", updatedPlayer.getInventory()
+                "inventory", updatedPlayer.inventory()
         );
 
         Map<String, Object> DMPayload = Map.of(
@@ -118,8 +123,8 @@ public class CampaignBroadcaster {
         );
 
         this.broadcastCapacity(campaignCode, playerId,
-                updatedPlayer.getInventory().getUsedSize(),
-                updatedPlayer.getInventory().getCapacity()
+                updatedPlayer.inventory().used(),
+                updatedPlayer.inventory().capacity()
         );
 
         connections.forEach((session, conn) -> {
@@ -134,11 +139,19 @@ public class CampaignBroadcaster {
     }
 
     public void notifyDroppedItemsChange(String campaignCode, CampaignService campaignService) {
-        List<DroppedItem> droppedItems = campaignService.getDroppedItems(campaignCode);
-        Map<String, Object> playerPayload = Map.of(
+        List<DroppedItemDTO> droppedItems = campaignService.getDroppedItems(campaignCode);
+        Map<String, Object> DMPayload = Map.of(
                 "type", "DROPPED_ITEMS_UPDATED",
                 "droppedItems", droppedItems
         );
+
+        connections.forEach((session, conn) -> {
+            if(conn.campaignCode().equals(campaignCode) && session.isOpen()) {
+                if(conn.role().equals(PlayerRole.DM)) {
+                    sendJson(session, DMPayload);
+                }
+            }
+        });
     }
 
 }

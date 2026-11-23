@@ -37,11 +37,15 @@ public class ItemService {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
         Optional<Inventory> inventoryThatHasItem = inventoryRepository.findByItems_id(itemId);
-        if(inventoryThatHasItem.isPresent()){
-            if(inventoryThatHasItem.get().hasEnoughCapacity(size)){
-                item.setSize(size);
+        if(inventoryThatHasItem.isPresent()) {
+            if(size > item.getSize()) {
+                if(inventoryThatHasItem.get().hasEnoughCapacity(size - item.getSize())){
+                    item.setSize(size);
+                } else {
+                    throw new IllegalStateException("Not enough space in inventory");
+                }
             } else {
-                throw new IllegalStateException("Not enough space in inventory");
+                item.setSize(size);
             }
         } else {
             item.setSize(size);

@@ -13,4 +13,11 @@
 
 -[x] Make every protocol case use a handler
 
--[] Make all the endpoints (idk what this was)
+-[ ] asdasdasd
+
+# CHANGELOG
+## 22/11/26
+- Fixed changeItemSize bug where available size was wrongfully calculated.
+- Fixed dropItem bug where player could drop an item they didn't own.
+- Added old session deletion when reconnecting to avoid duplicates.
+- Fixed multiple handler bugs and changed functions so that they return DTOs.
