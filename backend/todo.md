@@ -13,8 +13,6 @@
 
 -[x] Make every protocol case use a handler
 
--[ ] asdasdasd
-
 # CHANGELOG
 ## 22/11/26
 - Fixed changeItemSize bug where available size was wrongfully calculated.
