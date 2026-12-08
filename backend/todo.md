@@ -19,3 +19,9 @@
 - Fixed dropItem bug where player could drop an item they didn't own.
 - Added old session deletion when reconnecting to avoid duplicates.
 - Fixed multiple handler bugs and changed functions so that they return DTOs.
+
+## 07/12/26
+- Fixed broadcasting error when sending player list to players and DM.
+  - DM's payload had a mapping error due to lazy item load.
+- Fixed session resuming.
+  - There is now a second record that stores tokens in memory, used to rejoin when refreshing site or losing connection.

@@ -43,6 +43,7 @@
 		"vitest-browser-svelte": "^2.1.1"
 	},
 	"dependencies": {
-		"@sveltejs/adapter-static": "^4.0.1"
+		"@sveltejs/adapter-static": "^4.0.1",
+		"svelte-modals": "^2.0.1"
 	}
 }

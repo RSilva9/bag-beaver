@@ -17,14 +17,18 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class CampaignWebSocketHandler extends TextWebSocketHandler {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final Map<WebSocketSession, Connection> connections;
+    private final Map<String, Connection> sessions = new ConcurrentHashMap<>();
     private final CampaignService campaignService;
     private final PlayerService playerService;
     private final ItemService itemService;
@@ -43,6 +47,15 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         this.inventoryService = inventoryService;
         this.broadcaster = broadcaster;
         this.connections = broadcaster.getConnections();
+    }
+
+    private String generateToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(bytes);
     }
 
     @Override
@@ -75,6 +88,11 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     String campaignCode = root.get("campaignCode").asString();
 
                     handleJoinCampaignAsDM(session, campaignCode, dmSecret);
+                }
+                case "RESUME_SESSION" -> {
+                    String token = root.get("token").asString();
+
+                    handleResumeSession(session, token);
                 }
                 case "ADD_PLAYER_TO_CAMPAIGN" -> requireDM(session, ()-> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -118,9 +136,13 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     handlePickUpItem(campaignCode, playerId, itemId);
                 });
                 case "CREATE_PLAYER" -> requireDM(session, () -> {
+                    System.out.println("[WS] CREATE_PLAYER recibido");
+
                     String campaignCode = root.get("campaignCode").asString();
                     String playerName = root.get("playerName").asString();
                     Double inventoryCapacity = root.get("inventoryCapacity").asDouble();
+
+                    System.out.println("[WS] Datos: " + campaignCode + " | " + playerName);
 
                     handleCreatePlayer(campaignCode, playerName, inventoryCapacity);
                 });
@@ -255,8 +277,23 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 "type", "CAMPAIGN_JOINED",
                 "player", player
         );
+
+        Connection connection = new Connection(
+                campaignCode,
+                player.id(),
+                PlayerRole.PLAYER
+        );
+
+        String token = generateToken();
+
+        sessions.put(token, connection);
         connections.put(session, new Connection(campaignCode, player.id(), PlayerRole.PLAYER));
-        broadcaster.sendJson(session, message);
+
+        broadcaster.sendJson(session, Map.of(
+                "type", "CAMPAIGN_JOINED",
+                "player", player,
+                "token", token
+        ));
         broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
     }
 
@@ -268,14 +305,75 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         }
 
         DMCampaignData data = campaignService.getDMCampaignData(campaignCode);
-
         replaceOldSession(broadcaster.findDmSession(campaignCode), session);
+
+        Connection connection = new Connection(
+                campaignCode,
+                null,
+                PlayerRole.DM
+        );
+
+        String token = generateToken();
+
+        sessions.put(token, connection);
+        connections.put(session, new Connection(campaignCode, null, PlayerRole.DM));
+
         Map<String, Object> message = Map.of(
                 "type", "CAMPAIGN_JOINED_AS_DM",
-                "campaign", data
+                "campaign", data,
+                "token", token
         );
-        connections.put(session, new Connection(campaignCode, null, PlayerRole.DM));
         broadcaster.sendJson(session, message);
+    }
+
+    private void handleResumeSession(WebSocketSession session, String token) {
+        Connection connection = sessions.get(token);
+
+        if(connection == null) {
+            broadcaster.sendError(session, "Invalid or expired session.");
+            return;
+        }
+
+        if(connection.role() == PlayerRole.PLAYER) {
+            replaceOldSession(
+                    broadcaster.findSessionByPlayerId(
+                            connection.campaignCode(),
+                            connection.playerId()
+                    ),
+                    session
+            );
+        } else {
+            replaceOldSession(
+                    broadcaster.findDmSession(connection.campaignCode()),
+                    session
+            );
+        }
+
+        connections.put(session, connection);
+
+        if(connection.role() == PlayerRole.PLAYER) {
+            PlayerDTO player = playerService.getPlayer(connection.campaignCode(), connection.playerId());
+
+            broadcaster.sendJson(session, Map.of(
+                    "type", "SESSION_RESUMED",
+                    "role", "PLAYER",
+                    "player", player
+            ));
+
+            broadcaster.broadcastPlayerList(
+                    connection.campaignCode(), campaignService
+            );
+        } else {
+            DMCampaignData data = campaignService.getDMCampaignData(
+                    connection.campaignCode()
+            );
+
+            broadcaster.sendJson(session, Map.of(
+                    "type", "SESSION_RESUMED",
+                    "role", "DM",
+                    "campaign", data
+            ));
+        }
     }
 
     private void handleAddPlayerToCampaign(String campaignCode, Long playerId) {

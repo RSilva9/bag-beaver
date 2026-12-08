@@ -1,9 +1,6 @@
 package com.sarddo.bag_beaver.service;
 
-import com.sarddo.bag_beaver.dto.CampaignSummary;
-import com.sarddo.bag_beaver.dto.DMCampaignData;
-import com.sarddo.bag_beaver.dto.DroppedItemDTO;
-import com.sarddo.bag_beaver.dto.PlayerSummary;
+import com.sarddo.bag_beaver.dto.*;
 import com.sarddo.bag_beaver.model.*;
 import com.sarddo.bag_beaver.repository.CampaignRepository;
 import com.sarddo.bag_beaver.repository.DroppedItemRepository;
@@ -11,6 +8,7 @@ import com.sarddo.bag_beaver.repository.ItemRepository;
 import com.sarddo.bag_beaver.repository.PlayerRepository;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
+import org.springframework.data.annotation.ReadOnlyProperty;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -157,6 +155,14 @@ public class CampaignService {
                 .orElseThrow(() -> new EntityNotFoundException("Campaign not found"));
         return campaign.getDroppedItems().stream()
                 .map(DroppedItemDTO::from)
+                .toList();
+    }
+
+    @Transactional
+    @ReadOnlyProperty
+    public List<PlayerDTO> getPlayerDTOs(String campaignCode) {
+        return getCampaignByCode(campaignCode).getPlayers().stream()
+                .map(PlayerDTO::from)
                 .toList();
     }
 }

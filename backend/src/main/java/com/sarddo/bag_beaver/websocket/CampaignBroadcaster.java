@@ -91,12 +91,30 @@ public class CampaignBroadcaster {
     // Handlers
     public void broadcastPlayerList(String campaignCode, CampaignService campaignService) {
         List<PlayerSummary> partyStatus = campaignService.getPartyStatus(campaignCode);
-        Map<String, Object> message = Map.of(
+        List<PlayerDTO> players = campaignService.getPlayerDTOs(campaignCode);
+
+        Map<String, Object> playerMessage = Map.of(
                 "type", "PLAYER_LIST",
                 "players", partyStatus
         );
 
-        broadcastToCampaign(campaignCode, message);
+        Map<String, Object> dmMessage = Map.of(
+                "type", "DM_PLAYER_LIST",
+                "players", players
+        );
+
+
+        connections.forEach((session, conn) -> {
+            if (!session.isOpen()) return;
+
+            if (!conn.campaignCode().equals(campaignCode)) return;
+
+            if (conn.role() == PlayerRole.DM) {
+                sendJson(session, dmMessage);
+            } else {
+                sendJson(session, playerMessage);
+            }
+        });
     }
 
     public void broadcastCapacity(String campaignCode, Long playerId, Double used, Double max) {

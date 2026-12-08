@@ -1,26 +1,17 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
     import { game, send } from '$lib/socket.svelte';
+    import { field, input, primary, secondary } from '$lib/talwindstyles.js';
 
-    let role = $state(null);
+    let role: string | null = $state(null);
     let campaignCode = $state('');
     let playerName = $state('');
     let dmSecret = $state('');
     let newCampaignName = $state('');
     let newCampaignSecret = $state('');
 
-    const field = 'flex flex-col gap-1 text-sm font-medium text-stone-700';
-    const input =
-        'rounded-md border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 ' +
-        'focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-600/40';
-    const primary =
-        'rounded-md bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 ' +
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ' +
-        'disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500';
-    const secondary =
-        'rounded-md border border-stone-300 bg-white px-4 py-2 font-medium hover:bg-stone-100 ' +
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700';
 
-    function chooseRole(r) {
+    function chooseRole(r: string | null) {
         role = r;
         game.error = null;
     }
@@ -38,8 +29,8 @@
     function createCampaign() {
         game.error = null;
         send('CREATE_CAMPAIGN', {
-            newCampaignName,
-            newCampaignSecret
+            campaignName: newCampaignName,
+            dmSecret: newCampaignSecret
         })
         newCampaignName = '';
         newCampaignSecret = '';
@@ -52,9 +43,9 @@
     {#if game.player}
         <p>Joined as <strong>{game.player.name}</strong></p>
         <p>Items in your inventory: {game.player.inventory.items.length}</p>
-    {:else if game.dmData}
-        <p>Joined as DM.</p>
-        <p>Players in campaign: {game.dmData.players.length}</p>
+        {#each game.party as member}
+            <p>{member.name}</p>
+        {/each}
     {:else if role === null}
         <p>How do you want to join?</p>
         <div class="flex gap-2">
@@ -71,12 +62,12 @@
 
         <label class={field}>
             Campaign
-        <select class={input} bind:value={campaignCode}>
-            <option value="" disabled>Select a campaign</option>
-            {#each game.campaigns as c (c.code)}
-                <option value={c.code}>{c.name}</option>
-            {/each}
-        </select>
+            <select class={input} bind:value={campaignCode}>
+                <option value="" disabled>Select a campaign</option>
+                {#each game.campaigns as c (c.code)}
+                    <option value={c.code}>{c.name}</option>
+                {/each}
+            </select>
         </label>
     
         {#if game.campaigns.length === 0}
@@ -95,7 +86,7 @@
         <button class={primary} onclick={joinAsPlayer} disabled={!campaignCode || !playerName}>
             Join Campaign
         </button>
-        {:else}
+    {:else}
         <label class={field}>
             DM Super Secret Magic Password
             <input class={input} type="password" bind:value={dmSecret} />
@@ -118,9 +109,9 @@
             onclick={createCampaign}
             disabled={!newCampaignName || !newCampaignSecret}
         >
-            Crear campaña
+            Create Campaign
         </button>
-        {/if}
+    {/if}
     {/if}
     
     {#if game.error}

@@ -1,26 +1,42 @@
-import type { Player } from "./types";
+import { goto } from "$app/navigation";
+import type { CampaignSummary, DMData, Player, PlayerSummary } from "./types";
 
 export const game = $state({
     connected: false,
-    campaigns: [],
+    campaigns: [] as CampaignSummary[],
     player: null as Player | null,
-    dmData: null,
+    party: null as PlayerSummary[] | null,
+    dmData: null as DMData | null,
     error: null as string | null
 });
 
 let ws: WebSocket | null = null;
 let retry = 0;
+const port: string = '8080';
+let token: string | null = null;
+
+function loadToken() {
+    token = localStorage.getItem("sessionToken");
+}
 
 export function connect() {
     if(ws) return;
 
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${protocol}://${location.host}/ws`);
+    ws = new WebSocket(`${protocol}://${location.hostname}:${port}/ws`);
     
     ws.onopen = () => {
         game.connected = true;
         retry = 0;
-        send('GET_CAMPAIGNS');
+
+        loadToken();
+
+        if(token) {
+            send('RESUME_SESSION', { token });
+        } else {
+            send('GET_CAMPAIGNS');
+        }
+
     }
 
     ws.onmessage = (event) => {
@@ -39,7 +55,7 @@ export function send(type: any, fields = {}) {
         game.error = 'Not connected to server.';
         return;
     }
-
+    
     ws.send(JSON.stringify({ type, ...fields }));
 }
 
@@ -48,20 +64,48 @@ export function handle(msg: any) {
         case 'CAMPAIGN_LIST':
             game.campaigns = msg.campaigns;
             game.error = null;            
+
             break;
         case 'CAMPAIGN_JOINED':
             game.player = msg.player;
-            game.error = null;            
+            game.error = null;
+
+            localStorage.setItem("sessionToken", msg.token);
+
             break;
         case 'CAMPAIGN_JOINED_AS_DM':
-            game.error = null;            
+            game.error = null;
             game.dmData = msg.campaign;
+            goto(`/campaign/${msg.campaign.campaignSummary.code}/dm`)
+
+            localStorage.setItem("sessionToken", msg.token);
+
             break;
         case 'KICKED_FROM_CAMPAIGN':
             game.player = null;
             break;
+        case 'PLAYER_LIST':
+            game.party = msg.players
+
+            break;
+        case 'DM_PLAYER_LIST':
+            if(game.dmData){
+                game.dmData.players = msg.players;
+            }
+
+            break;
+        case 'SESSION_RESUMED':
+            if(msg.role === "PLAYER") {
+                game.player = msg.player;
+            } else {
+                game.dmData = msg.campaign;
+            }
+            game.error = null;
+
+            break;
         case 'ERROR':
             game.error = msg.message;
+
             break;
         default:
             console.log('Unhandled message.', msg)
