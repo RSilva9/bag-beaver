@@ -1,0 +1,63 @@
+package com.sarddo.bag_beaver.model;
+
+import jakarta.persistence.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "inventories")
+public class Inventory {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToMany
+    @JoinColumn(name = "item_id")
+    private List<Item> items = new ArrayList<>();
+
+    private String name;
+
+    private Double capacity;
+
+    protected Inventory() {}
+
+    public Inventory(String name, Double capacity) {
+        this.name = name;
+        this.capacity = capacity;
+    }
+
+    public Long getId() { return id; }
+    public List<Item> getItems() { return items; }
+    public String getName() { return name; }
+    public Double getCapacity() { return capacity; }
+    public Boolean hasEnoughCapacity(Double incomingSize) {
+        return this.getAvailableSize() >= incomingSize;
+    }
+
+    public Double getUsedSize() {
+        return this.getItems().stream()
+                .mapToDouble(Item::getSize)
+                .sum();
+    }
+
+    public Double getAvailableSize() {
+        return this.capacity - this.getUsedSize();
+    }
+
+    public void addItem(Item item) {
+        if(!hasEnoughCapacity(item.getSize())){
+            throw new IllegalStateException("Not enough space in inventory.");
+        }
+        this.items.add(item);
+    }
+    public void setCapacity(Double capacity) {
+        if(capacity < this.getUsedSize()) {
+            throw new IllegalStateException("Capacity cannot be lower than currently used size.");
+        }
+    }
+    public void removeItem(Item item) {
+        this.items.remove(item);
+    }
+    public void setName(String name) { this.name = name; }
+}

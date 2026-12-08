@@ -1,0 +1,86 @@
+# CLIENT TO SERVER
+* CREATE_CAMPAIGN
+  * name
+  * dmSecret
+* GET_CAMPAIGNS
+* JOIN_CAMPAIGN
+  * playerName
+  * campaignCode
+* JOIN_CAMPAIGN_AS_DM
+  * dmSecret
+  * campaignCode
+* ADD_PLAYER_TO_CAMPAIGN
+  * campaignCode
+  * playerId
+* REMOVE_PLAYER_FROM_CAMPAIGN
+  * campaignCode
+  * playerId
+* DELETE_PLAYER
+  * playerId
+* GRANT_ITEM_TO_PLAYER
+  * campaignCode
+  * itemName
+  * itemDescription
+  * itemSize
+  * playerId
+* DROP_ITEM
+  * campaignCode
+  * playerId
+  * itemId
+  * note
+* PICK_UP_ITEM
+  * campaignCode
+  * playerId
+  * itemId
+* CREATE_PLAYER
+  * campaignCode
+  * playerName
+  * inventoryCapacity
+* TRANSFER_ITEM
+  * campaignCode
+  * giverId
+  * getterId
+  * itemId
+* MOVE_IN_OR_OUT_OF_BAG
+  * campaignCode
+  * playerId
+  * itemId
+  * bagId
+  * into
+* CREATE_ITEM
+  * campaignCode
+  * itemName
+  * itemDescription
+  * itemSize
+* DELETE_ITEM
+  * campaignCode
+  * itemId
+* CHANGE_ITEM_SIZE
+  * campaignCode
+  * itemId
+  * itemSize
+* CHANGE_ITEM_NAME
+  * campaignCode
+  * itemId
+  * itemName
+* CHANGE_ITEM_DESCRIPTION
+  * campaignCode
+  * itemId
+  * itemDescription
+* DISCARD_ITEM
+  * campaignCode
+  * itemId
+* CHANGE_INVENTORY_CAPACITY
+  * campaignCode
+  * inventoryId
+  * capacity
+
+# SERVER TO CLIENT
+* CAMPAIGN_LIST
+* CAMPAIGN_JOINED
+* CAMPAIGN_JOINED_AS_DM
+* PLAYER_ADDED
+* KICKED_FROM_CAMPAIGN
+* PLAYER_DELETED
+* PLAYER_CREATED
+* ITEM_CREATED
