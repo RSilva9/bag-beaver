@@ -69,9 +69,19 @@ public class PlayerService {
                 .orElseThrow(() -> new EntityNotFoundException("Bag not found"));
 
         if(into){
-            inventoryService.moveItem(item, player.getInventory(), bag.getBag());
+            if (bag.getOwnInventory() == null) {
+                throw new IllegalStateException("The selected item is not a bag.");
+            }
+            if (item.getId().equals(bag.getId())) {
+                throw new IllegalStateException("A bag cannot be placed inside itself.");
+            }
+            if (!player.getInventory().getItems().contains(bag)) {
+                throw new EntityNotFoundException("Player does not have the selected bag.");
+            }
+
+            inventoryService.moveItem(item, player.getInventory(), bag.getOwnInventory());
         } else {
-            inventoryService.moveItem(item, bag.getBag(), player.getInventory());
+            inventoryService.moveItem(item, bag.getOwnInventory(), player.getInventory());
         }
     }
 }

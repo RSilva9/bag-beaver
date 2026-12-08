@@ -117,8 +117,9 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     String itemDescription = root.get("itemDescription").asString();
                     Double itemSize = root.get("itemSize").asDouble();
                     Long playerId = root.get("playerId").asLong();
+                    Double bagCapacity = root.has("bagCapacity") ? root.get("bagCapacity").asDouble() : null;
 
-                    handleGrantItemToPlayer(campaignCode, playerId, itemName, itemDescription, itemSize);
+                    handleGrantItemToPlayer(campaignCode, playerId, itemName, itemDescription, itemSize, bagCapacity);
                 });
                 case "DROP_ITEM" -> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -136,13 +137,9 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     handlePickUpItem(campaignCode, playerId, itemId);
                 });
                 case "CREATE_PLAYER" -> requireDM(session, () -> {
-                    System.out.println("[WS] CREATE_PLAYER recibido");
-
                     String campaignCode = root.get("campaignCode").asString();
                     String playerName = root.get("playerName").asString();
                     Double inventoryCapacity = root.get("inventoryCapacity").asDouble();
-
-                    System.out.println("[WS] Datos: " + campaignCode + " | " + playerName);
 
                     handleCreatePlayer(campaignCode, playerName, inventoryCapacity);
                 });
@@ -170,6 +167,15 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     Double itemSize = root.get("itemSize").asDouble();
 
                     handleCreateItem(campaignCode, itemName, itemDescription, itemSize);
+                });
+                case "CREATE_BAG" -> requireDM(session, () -> {
+                    String campaignCode = root.get("campaignCode").asString();
+                    String itemName = root.get("itemName").asString();
+                    String itemDescription = root.get("itemDescription").asString();
+                    Double itemSize = root.get("itemSize").asDouble();
+                    Double bagCapacity = root.get("bagCapacity").asDouble();
+
+                    handleCreateBag(campaignCode, itemName, itemDescription, itemSize, bagCapacity);
                 });
                 case "DELETE_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -292,7 +298,8 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         broadcaster.sendJson(session, Map.of(
                 "type", "CAMPAIGN_JOINED",
                 "player", player,
-                "token", token
+                "token", token,
+                "campaignCode", campaignCode
         ));
         broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
     }
@@ -331,6 +338,9 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
         if(connection == null) {
             broadcaster.sendError(session, "Invalid or expired session.");
+            broadcaster.sendJson(session, Map.of(
+                    "type", "INVALID_SESSION"
+            ));
             return;
         }
 
@@ -408,8 +418,8 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void handleGrantItemToPlayer(String campaignCode, Long playerId, String itemName,
-                                         String itemDescription, Double itemSize) {
-        campaignService.grantItemToPlayer(itemName, itemDescription, itemSize, playerId);
+                                         String itemDescription, Double itemSize, Double bagCapacity) {
+        campaignService.grantItemToPlayer(itemName, itemDescription, itemSize, bagCapacity, playerId);
 
         broadcaster.notifyInventoryChange(campaignCode, playerId, this.playerService);
     }
@@ -454,6 +464,18 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 "type", "ITEM_CREATED",
                 "itemId", item.getId()
         );
+        Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
+        dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
+    }
+
+    private void handleCreateBag(String campaignCode, String name, String description, Double size, Double bagCapacity) {
+        Item bag = itemService.createBag(name, description, size, bagCapacity);
+
+        Map<String, Object> message = Map.of(
+                "type", "ITEM_CREATED",
+                "itemId", bag.getId()
+        );
+
         Optional<WebSocketSession> dmSession = broadcaster.findDmSession(campaignCode);
         dmSession.ifPresent(webSocketSession -> broadcaster.sendJson(webSocketSession, message));
     }

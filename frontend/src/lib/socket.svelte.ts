@@ -64,36 +64,63 @@ export function handle(msg: any) {
         case 'CAMPAIGN_LIST':
             game.campaigns = msg.campaigns;
             game.error = null;            
-
             break;
+
         case 'CAMPAIGN_JOINED':
             game.player = msg.player;
             game.error = null;
 
             localStorage.setItem("sessionToken", msg.token);
-
+            goto(`/campaign/${msg.campaignCode}`);
             break;
+
         case 'CAMPAIGN_JOINED_AS_DM':
             game.error = null;
             game.dmData = msg.campaign;
-            goto(`/campaign/${msg.campaign.campaignSummary.code}/dm`)
+            goto(`/campaign/${msg.campaign.campaignSummary.code}/dm`);
 
             localStorage.setItem("sessionToken", msg.token);
-
             break;
+
         case 'KICKED_FROM_CAMPAIGN':
             game.player = null;
             break;
+
         case 'PLAYER_LIST':
             game.party = msg.players
-
             break;
+
         case 'DM_PLAYER_LIST':
             if(game.dmData){
                 game.dmData.players = msg.players;
             }
-
             break;
+
+        case 'INVENTORY_UPDATED':
+            if(game.player) {
+                game.player.inventory = msg.inventory;
+            }
+            break;
+
+        case 'PLAYER_INVENTORY_UPDATED':
+            if(game.dmData) {
+                const index = game.dmData.players.findIndex(p => p.id === msg.player.id);
+                if(index !== -1) {
+                    game.dmData.players[index] = msg.player;
+                }
+            }
+            break;
+
+        case 'CAPACITY_UPDATED':
+            if(game.party) {
+                const index = game.party.findIndex(p => p.id === msg.playerId);
+                if(index !== -1) {
+                    game.party[index].used = msg.used; 
+                    game.party[index].max = msg.max;
+                }
+            }
+            break;
+
         case 'SESSION_RESUMED':
             if(msg.role === "PLAYER") {
                 game.player = msg.player;
@@ -101,26 +128,17 @@ export function handle(msg: any) {
                 game.dmData = msg.campaign;
             }
             game.error = null;
-
             break;
+
+        case 'INVALID_SESSION':
+            localStorage.clear();
+            break;
+
         case 'ERROR':
             game.error = msg.message;
-
             break;
+
         default:
             console.log('Unhandled message.', msg)
     }
 }
-
-/*
-# SERVER TO CLIENT
-* CAMPAIGN_LIST
-* CAMPAIGN_JOINED
-* CAMPAIGN_JOINED_AS_DM
-* PLAYER_ADDED
-* KICKED_FROM_CAMPAIGN
-* PLAYER_DELETED
-* PLAYER_CREATED
-* ITEM_CREATED
-
-*/

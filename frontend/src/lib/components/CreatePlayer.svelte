@@ -1,17 +1,11 @@
 <script lang="ts">
 	import { game, send } from "$lib/socket.svelte";
 	import { field, input, primary } from "$lib/talwindstyles";
-    import type { ModalProps } from "svelte-modals";
-
-    interface Props extends ModalProps {
-        title: string;
-    }
-
+    
     const {
         isOpen,
-        close,
-        title
-    }: Props = $props();
+        close
+    } = $props();
 
     let playerName: string = $state('');
     let inventoryCapacity: number = $state(0);

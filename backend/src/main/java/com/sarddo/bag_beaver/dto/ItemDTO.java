@@ -6,7 +6,7 @@ public record ItemDTO(Long id, String name, String description, Double size, Inv
     public static ItemDTO from(Item item) {
         return new ItemDTO(
                 item.getId(), item.getName(), item.getDescription(), item.getSize(),
-                item.getBag() == null ? null : InventoryDTO.from(item.getBag())
+                item.getOwnInventory() == null ? null : InventoryDTO.from(item.getOwnInventory())
         );
     }
 }

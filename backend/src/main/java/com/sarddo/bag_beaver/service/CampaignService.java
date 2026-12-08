@@ -2,16 +2,14 @@ package com.sarddo.bag_beaver.service;
 
 import com.sarddo.bag_beaver.dto.*;
 import com.sarddo.bag_beaver.model.*;
-import com.sarddo.bag_beaver.repository.CampaignRepository;
-import com.sarddo.bag_beaver.repository.DroppedItemRepository;
-import com.sarddo.bag_beaver.repository.ItemRepository;
-import com.sarddo.bag_beaver.repository.PlayerRepository;
+import com.sarddo.bag_beaver.repository.*;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.data.annotation.ReadOnlyProperty;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -21,14 +19,18 @@ public class CampaignService {
     private final PlayerRepository playerRepository;
     private final ItemRepository itemRepository;
     private final DroppedItemRepository droppedItemRepository;
+    private final InventoryRepository inventoryRepository;
     private final ItemService itemService;
     private final InventoryService inventoryService;
 
     public CampaignService(CampaignRepository campaignRepository, PlayerRepository playerRepository,
-                           ItemRepository itemRepository, DroppedItemRepository droppedItemRepository, ItemService itemService, InventoryService inventoryService){
+                           ItemRepository itemRepository, DroppedItemRepository droppedItemRepository,
+                           InventoryRepository inventoryRepository, ItemService itemService,
+                           InventoryService inventoryService){
         this.campaignRepository = campaignRepository;
         this.playerRepository = playerRepository;
         this.itemRepository = itemRepository;
+        this.inventoryRepository = inventoryRepository;
         this.droppedItemRepository = droppedItemRepository;
         this.itemService = itemService;
         this.inventoryService = inventoryService;
@@ -69,15 +71,28 @@ public class CampaignService {
         return campaign;
     }
 
+    private Player findRootOwner(Inventory inventory) {
+        while (inventory != null) {
+            Optional<Player> owner = playerRepository.findByInventory_Id(inventory.getId());
+            if (owner.isPresent()) return owner.get();
+
+            inventory = itemRepository.findByOwnInventory_Id(inventory.getId())
+                    .map(Item::getInventory)
+                    .orElse(null);
+        }
+        throw new EntityNotFoundException("Owner not found");
+    }
+
     public Player getItemOwner(Long itemId) {
-        return playerRepository.findByInventory_Items_Id(itemId)
-                .or(() -> playerRepository.findByInventory_Items_Bag_Items_Id(itemId))
-                .orElseThrow(() -> new EntityNotFoundException("Item owner not found"));
+        Item item = itemRepository.findById(itemId)
+                .orElseThrow(() -> new EntityNotFoundException("Item not found"));
+        return findRootOwner(item.getInventory());
     }
 
     public Player getInventoryOwner(Long inventoryId) {
-        return playerRepository.findByInventory_Id(inventoryId)
-                .orElseThrow(() -> new EntityNotFoundException("Inventory owner not found"));
+        Inventory inventory = inventoryRepository.findById(inventoryId)
+                .orElseThrow(() -> new EntityNotFoundException("Inventory not found"));
+        return findRootOwner(inventory);
     }
 
     @Transactional
@@ -105,8 +120,11 @@ public class CampaignService {
     }
 
     @Transactional
-    public void grantItemToPlayer(String itemName, String itemDescription, Double itemSize, Long playerId){
-        Item item = itemService.createItem(itemName, itemDescription, itemSize);
+    public void grantItemToPlayer(String itemName, String itemDescription, Double itemSize, Double bagCapacity,
+                                  Long playerId){
+        Item item = (bagCapacity == null)
+                ? itemService.createItem(itemName, itemDescription, itemSize)
+                : itemService.createBag(itemName, itemDescription, itemSize, bagCapacity);
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new EntityNotFoundException("Player not found"));
         inventoryService.addItemToInventory(item.getId(), player.getInventory().getId());
@@ -125,7 +143,7 @@ public class CampaignService {
             throw new EntityNotFoundException("Player does not own the item");
         }
         droppedItemRepository.save(new DroppedItem(campaign, item, note));
-        player.getInventory().removeItem(item);
+        item.getInventory().removeItem(item);
     }
 
     @Transactional

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
     import { game, send } from '$lib/socket.svelte';
     import { field, input, primary, secondary } from '$lib/talwindstyles.js';
 
@@ -40,13 +39,7 @@
 <main class="mx-auto flex max-w-md flex-col gap-4 p-4 pt-8">
     <h1 class="text-3xl font-bold tracking-tight">Bag Beaver</h1>
 
-    {#if game.player}
-        <p>Joined as <strong>{game.player.name}</strong></p>
-        <p>Items in your inventory: {game.player.inventory.items.length}</p>
-        {#each game.party as member}
-            <p>{member.name}</p>
-        {/each}
-    {:else if role === null}
+    {#if role === null}
         <p>How do you want to join?</p>
         <div class="flex gap-2">
             <button class="{primary} flex-1" onclick={() => chooseRole('player')}>I'm a Player</button>

@@ -25,3 +25,7 @@
   - DM's payload had a mapping error due to lazy item load.
 - Fixed session resuming.
   - There is now a second record that stores tokens in memory, used to rejoin when refreshing site or losing connection.
+
+## 08/12/26
+- Changed item model to correctly be linked to an inventory.
+- Added function to create bags (creates item + inventory and links them).

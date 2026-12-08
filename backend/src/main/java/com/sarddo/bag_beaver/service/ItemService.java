@@ -26,9 +26,19 @@ public class ItemService {
         return item;
     }
 
+    public Item createBag(String name, String description, Double size, Double bagCapacity) {
+        Item item = new Item(name, description, size);
+        item.setOwnInventory(new Inventory(name, bagCapacity));
+        itemRepository.save(item);
+        return item;
+    }
+
     public void deleteItem(Long itemId) {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
+        if (item.getInventory() != null) {
+            item.getInventory().removeItem(item);
+        }
         itemRepository.delete(item);
     }
 
