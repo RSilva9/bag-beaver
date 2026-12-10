@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { game, send } from "$lib/socket.svelte";
-	import { field, input, primary } from "$lib/talwindstyles";
+	import { field, input, primary, secondary } from "$lib/talwindstyles";
 	import type { ModalProps } from "svelte-modals";
 
     interface InventoryProps extends ModalProps {
@@ -14,10 +14,30 @@
         inventoryId
     }: InventoryProps = $props();
 
-    let player = game.dmData?.players.find(p => p.inventory.id === inventoryId);
-    let items = player?.inventory.items.filter(i => i.bag === null);
-    let bags = player?.inventory.items.filter(i => i.bag !== null);
+    let player = $derived(game.dmData?.players.find(p => p.inventory.id === inventoryId));
+    let items = $derived(player?.inventory.items.filter(i => i.bag === null) ?? []);
+    let bags = $derived(player?.inventory.items.filter(i => i.bag !== null) ?? []);
+    let note = $state("");
+    let itemIdToDrop = $state<number | null>(null);
     
+    function handleDropItem(itemId: number) {
+        note = "";
+        itemIdToDrop = itemId;
+    }
+
+    function confirmDropItem() {
+        if (itemIdToDrop === null) return;
+
+        send('DROP_ITEM', {
+            campaignCode: game.dmData?.campaignSummary.code,
+            playerId: player?.id,
+            itemId: itemIdToDrop,
+            note
+        })
+
+        itemIdToDrop = null;
+        note = "";
+    }
 
 </script>
 
@@ -53,7 +73,9 @@
                                     <button class={primary}>Discard</button>
                                     <button class={primary}>Transfer</button>
                                     <button class={primary}>Move</button>
-                                    <button class={primary}>Drop</button>
+                                    <button class={primary}
+                                        onclick={() => handleDropItem(item.id)}
+                                    >Drop</button>
                                 </div>
                             </td>
                         </tr>
@@ -91,7 +113,9 @@
                                     <button class={primary}>Discard</button>
                                     <button class={primary}>Transfer</button>
                                     <button class={primary}>Move</button>
-                                    <button class={primary}>Drop</button>
+                                    <button class={primary}
+                                        onclick={() => handleDropItem(bag.id)}
+                                    >Drop</button>
                                 </div>
                             </td>
                         </tr>
@@ -102,5 +126,29 @@
                 <button class={primary}>Create</button>
             </div>
         </div>
+    </div>
+{/if}
+
+{#if itemIdToDrop !== null}
+    <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
+        <div class="backdrop pointer-events-auto"></div>
+        <form class="contents relative z-10" onsubmit={(event) => {
+            event.preventDefault();
+            confirmDropItem();
+        }}>
+            <label for="drop-note" class={field}>
+                Note
+                <input
+                    id="drop-note"
+                    type="text"
+                    class={input}
+                    bind:value={note}
+                />
+            </label>
+            <div class="actions">
+                <button type="button" class={secondary} onclick={() => itemIdToDrop = null}>Cancel</button>
+                <button type="submit" class={primary}>Drop</button>
+            </div>
+        </form>
     </div>
 {/if}

@@ -19,7 +19,7 @@ public class Campaign {
     private List<Player> players = new ArrayList<>();
 
     @OneToMany(mappedBy = "campaign", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<DroppedItem> droppedItems = new ArrayList<>();
+    private List<FreeItem> freeItems = new ArrayList<>();
 
     protected Campaign() {}
 
@@ -33,7 +33,7 @@ public class Campaign {
     public String getName() { return name; }
     public String getDmSecret() { return dmSecret; }
     public List<Player> getPlayers() { return players; }
-    public List<DroppedItem> getDroppedItems() { return droppedItems; }
+    public List<FreeItem> getFreeItems() { return freeItems; }
 
     public void setName(String name) { this.name = name; }
     public void addPlayer(Player player) {

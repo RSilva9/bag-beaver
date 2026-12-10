@@ -1,14 +1,9 @@
 package com.sarddo.bag_beaver.websocket;
 
-import com.sarddo.bag_beaver.dto.DroppedItemDTO;
-import com.sarddo.bag_beaver.dto.InventoryDTO;
-import com.sarddo.bag_beaver.dto.PlayerDTO;
-import com.sarddo.bag_beaver.model.DroppedItem;
-import com.sarddo.bag_beaver.model.Player;
+import com.sarddo.bag_beaver.dto.*;
 import com.sarddo.bag_beaver.model.PlayerRole;
 import com.sarddo.bag_beaver.service.CampaignService;
 import com.sarddo.bag_beaver.service.PlayerService;
-import com.sarddo.bag_beaver.dto.PlayerSummary;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -156,20 +151,15 @@ public class CampaignBroadcaster {
         });
     }
 
-    public void notifyDroppedItemsChange(String campaignCode, CampaignService campaignService) {
-        List<DroppedItemDTO> droppedItems = campaignService.getDroppedItems(campaignCode);
+    public void notifyFreeItemsChange(String campaignCode, CampaignService campaignService) {
+        List<FreeItemDTO> freeItems = campaignService.getFreeItems(campaignCode);
         Map<String, Object> DMPayload = Map.of(
-                "type", "DROPPED_ITEMS_UPDATED",
-                "droppedItems", droppedItems
+                "type", "FREE_ITEMS_UPDATED",
+                "freeItems", freeItems
         );
 
-        connections.forEach((session, conn) -> {
-            if(conn.campaignCode().equals(campaignCode) && session.isOpen()) {
-                if(conn.role().equals(PlayerRole.DM)) {
-                    sendJson(session, DMPayload);
-                }
-            }
-        });
+        Optional<WebSocketSession> dmSession = findDmSession(campaignCode);
+        dmSession.ifPresent(session -> sendJson(session, DMPayload));
     }
 
 }

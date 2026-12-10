@@ -4,8 +4,8 @@ package com.sarddo.bag_beaver.model;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "dropped_items")
-public class DroppedItem {
+@Table(name = "free_items")
+public class FreeItem {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -20,9 +20,9 @@ public class DroppedItem {
 
     private String note;
 
-    protected DroppedItem() {}
+    protected FreeItem() {}
 
-    public DroppedItem(Campaign campaign, Item item, String note) {
+    public FreeItem(Campaign campaign, Item item, String note) {
         this.campaign = campaign;
         this.item = item;
         this.note = note;

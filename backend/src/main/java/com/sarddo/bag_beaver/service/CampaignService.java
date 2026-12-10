@@ -18,20 +18,20 @@ public class CampaignService {
     private final CampaignRepository campaignRepository;
     private final PlayerRepository playerRepository;
     private final ItemRepository itemRepository;
-    private final DroppedItemRepository droppedItemRepository;
+    private final FreeItemRepository freeItemRepository;
     private final InventoryRepository inventoryRepository;
     private final ItemService itemService;
     private final InventoryService inventoryService;
 
     public CampaignService(CampaignRepository campaignRepository, PlayerRepository playerRepository,
-                           ItemRepository itemRepository, DroppedItemRepository droppedItemRepository,
+                           ItemRepository itemRepository, FreeItemRepository freeItemRepository,
                            InventoryRepository inventoryRepository, ItemService itemService,
                            InventoryService inventoryService){
         this.campaignRepository = campaignRepository;
         this.playerRepository = playerRepository;
         this.itemRepository = itemRepository;
         this.inventoryRepository = inventoryRepository;
-        this.droppedItemRepository = droppedItemRepository;
+        this.freeItemRepository = freeItemRepository;
         this.itemService = itemService;
         this.inventoryService = inventoryService;
     }
@@ -120,29 +120,33 @@ public class CampaignService {
     }
 
     @Transactional
-    public void grantItemToPlayer(String itemName, String itemDescription, Double itemSize, Double bagCapacity,
-                                  Long playerId){
+    public void createItem(String campaignCode, String name, String description, Double size,
+                           Double bagCapacity, Long playerId) {
         Item item = (bagCapacity == null)
-                ? itemService.createItem(itemName, itemDescription, itemSize)
-                : itemService.createBag(itemName, itemDescription, itemSize, bagCapacity);
-        Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new EntityNotFoundException("Player not found"));
-        inventoryService.addItemToInventory(item.getId(), player.getInventory().getId());
+                ? itemService.createItem(name, description, size)
+                : itemService.createBag(name, description, size, bagCapacity);
+
+        if (playerId != null) {
+            Player player = playerRepository.findById(playerId)
+                    .orElseThrow(() -> new EntityNotFoundException("Player not found"));
+            inventoryService.addItemToInventory(item.getId(), player.getInventory().getId());
+        } else {
+            Campaign campaign = getCampaignByCode(campaignCode);
+            freeItemRepository.save(new FreeItem(campaign, item, null));
+        }
     }
 
     @Transactional
     public void dropItem(String campaignCode, Long playerId, Long itemId, String note) {
         Campaign campaign = campaignRepository.findById(campaignCode)
                 .orElseThrow(() -> new EntityNotFoundException("Campaign not found"));
-        Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new EntityNotFoundException("Player not found"));
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
 
         if(!getItemOwner(itemId).getId().equals(playerId)){
             throw new EntityNotFoundException("Player does not own the item");
         }
-        droppedItemRepository.save(new DroppedItem(campaign, item, note));
+        freeItemRepository.save(new FreeItem(campaign, item, note));
         item.getInventory().removeItem(item);
     }
 
@@ -150,11 +154,11 @@ public class CampaignService {
     public void pickUpItem(String campaignCode, Long playerId, Long itemId) {
         Player player = playerRepository.findById(playerId)
                 .orElseThrow(() -> new EntityNotFoundException("Player not found"));
-        DroppedItem droppedItem = droppedItemRepository.findByCampaign_CodeAndItem_Id(campaignCode, itemId)
+        FreeItem freeItem = freeItemRepository.findByCampaign_CodeAndItem_Id(campaignCode, itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
 
-        player.getInventory().addItem(droppedItem.getItem());
-        droppedItemRepository.delete(droppedItem);
+        player.getInventory().addItem(freeItem.getItem());
+        freeItemRepository.delete(freeItem);
     }
 
     @Transactional
@@ -168,11 +172,11 @@ public class CampaignService {
     }
 
     @Transactional
-    public List<DroppedItemDTO> getDroppedItems(String campaignCode) {
+    public List<FreeItemDTO> getFreeItems(String campaignCode) {
         Campaign campaign = campaignRepository.findById(campaignCode)
                 .orElseThrow(() -> new EntityNotFoundException("Campaign not found"));
-        return campaign.getDroppedItems().stream()
-                .map(DroppedItemDTO::from)
+        return campaign.getFreeItems().stream()
+                .map(FreeItemDTO::from)
                 .toList();
     }
 

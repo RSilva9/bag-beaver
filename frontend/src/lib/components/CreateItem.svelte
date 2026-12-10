@@ -23,33 +23,15 @@
     function handleCreateItem() {
         const campaignCode = game.dmData?.campaignSummary.code;
         
-        if(selectedPlayer){
-            send('GRANT_ITEM_TO_PLAYER', { 
-                campaignCode,
-                itemName,
-                itemDescription,
-                itemSize,
-                playerId: selectedPlayer,
-                ...(isBag ? { bagCapacity } : {})
-            });
-        } else {
-            if(isBag) {
-                send('CREATE_BAG', { 
-                    campaignCode,
-                    itemName,
-                    itemDescription,
-                    itemSize,
-                    bagCapacity
-                });
-            } else {
-                send('CREATE_ITEM', { 
-                    campaignCode,
-                    itemName,
-                    itemDescription,
-                    itemSize
-                });
-            }
-        }
+        send('CREATE_ITEM', {
+            campaignCode,
+            itemName,
+            itemDescription,
+            itemSize,
+            ...(isBag ? { bagCapacity } : {}),
+            ...(giveToPlayer && selectedPlayer !== null ? { playerId: selectedPlayer } : {})
+        });
+
 
         itemName = '';
         itemDescription = '';

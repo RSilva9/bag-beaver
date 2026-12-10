@@ -21,7 +21,7 @@ export type Item = {
     bag: Inventory | null;
 }
 
-export type DroppedItem = {
+export type FreeItem = {
     item: Item;
     note: string;
 }
@@ -41,7 +41,7 @@ export type PlayerSummary = {
 export type DMData = {
     campaignSummary: CampaignSummary;
     players: Player[];
-    droppedItems: DroppedItem[];
+    freeItems: FreeItem[];
 }
 
 

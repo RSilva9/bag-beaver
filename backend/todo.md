@@ -29,3 +29,7 @@
 ## 08/12/26
 - Changed item model to correctly be linked to an inventory.
 - Added function to create bags (creates item + inventory and links them).
+
+## 09/12/26
+- Merged create item and create bag functions.
+- Changed "DroppedItems" to "FreeItems" to better reflect their use.

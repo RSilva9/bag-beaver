@@ -96,6 +96,12 @@ export function handle(msg: any) {
             }
             break;
 
+        case 'FREE_ITEMS_UPDATED':
+            if(game.dmData) {
+                game.dmData.freeItems = msg.freeItems;
+            }
+            break;
+
         case 'INVENTORY_UPDATED':
             if(game.player) {
                 game.player.inventory = msg.inventory;
