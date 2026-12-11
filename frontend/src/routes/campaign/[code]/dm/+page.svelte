@@ -23,8 +23,8 @@
         modals.open(CreateItem)
     }
 
-    function handleOpenPlayerInventory(inventoryId: number) {
-        modals.open(Inventory, { ownerId: null, inventoryId, isBag: false })
+    function handleOpenPlayerInventory(playerId: number, inventoryId: number) {
+        modals.open(Inventory, { ownerId: playerId, inventoryId, isBag: false })
     }
 
     function handlePickUpItem(item: Item) {
@@ -105,7 +105,7 @@
                         <p>Used Slots: {player.inventory.used ?? 0}/{player.inventory.capacity}</p>
                     </div>
                     <div class="flex gap-2">
-                        <button class={primary} onclick={() => handleOpenPlayerInventory(player.inventory.id)}>View Inventory</button>
+                        <button class={primary} onclick={() => handleOpenPlayerInventory(player.id, player.inventory.id)}>View Inventory</button>
                         <button class={primary}>View Character Sheet</button>
                     </div>
                 </div>

@@ -33,3 +33,10 @@
 ## 09/12/26
 - Merged create item and create bag functions.
 - Changed "DroppedItems" to "FreeItems" to better reflect their use.
+
+## 11/12/26
+- Changed createItem's item assignment to target inventory instead of player.
+
+### TODO
+- FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW
+- ADD BAGS TO PLAYERSUMMARY

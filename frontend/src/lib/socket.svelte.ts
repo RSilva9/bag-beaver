@@ -1,12 +1,13 @@
 import { goto } from "$app/navigation";
-import type { CampaignSummary, DMData, Player, PlayerSummary } from "./types";
+import { type GameData, type CampaignSummary, type DMData, type Player, type PlayerSummary } from "./types";
 
-export const game = $state({
+export const game = $state<GameData>({
     connected: false,
     campaigns: [] as CampaignSummary[],
     player: null as Player | null,
     party: null as PlayerSummary[] | null,
     dmData: null as DMData | null,
+    campaignCode: null as number | null,
     error: null as string | null
 });
 
@@ -68,6 +69,7 @@ export function handle(msg: any) {
 
         case 'CAMPAIGN_JOINED':
             game.player = msg.player;
+            game.campaignCode = msg.campaignCode;
             game.error = null;
 
             localStorage.setItem("sessionToken", msg.token);
@@ -77,7 +79,8 @@ export function handle(msg: any) {
         case 'CAMPAIGN_JOINED_AS_DM':
             game.error = null;
             game.dmData = msg.campaign;
-            goto(`/campaign/${msg.campaign.campaignSummary.code}/dm`);
+            game.campaignCode = msg.campaign.campaignSummary.code;
+            goto(`/campaign/${game.campaignCode}/dm`);
 
             localStorage.setItem("sessionToken", msg.token);
             break;

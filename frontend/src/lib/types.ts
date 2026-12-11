@@ -44,4 +44,12 @@ export type DMData = {
     freeItems: FreeItem[];
 }
 
-
+export type GameData = {
+    connected: boolean;
+    campaigns: CampaignSummary[];
+    player: Player | null;
+    party: PlayerSummary[] | null;
+    dmData: DMData | null;
+    campaignCode: number | null;
+    error: string | null;
+}

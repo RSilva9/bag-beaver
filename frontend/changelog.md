@@ -25,3 +25,10 @@
 - Fixed bag selection bug when transfering items (now correctly checks available capacity).
 - Fixed bag selection bug when moving items in beteween bags.
 - Fixed bag selection bug when giving free items to players.
+    - Added function to select a specific bag when giving free items to players.
+- Added player view of inventory.
+    - Player can now move items between bags and drop items.
+
+
+TODO: FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW
+TODO: ADD BAGS TO PLAYERSUMMARY

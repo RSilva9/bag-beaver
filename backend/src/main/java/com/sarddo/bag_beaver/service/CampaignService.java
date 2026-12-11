@@ -121,15 +121,13 @@ public class CampaignService {
 
     @Transactional
     public void createItem(String campaignCode, String name, String description, Double size,
-                           Double bagCapacity, Long playerId) {
+                           Double bagCapacity, Long inventoryId) {
         Item item = (bagCapacity == null)
                 ? itemService.createItem(name, description, size)
                 : itemService.createBag(name, description, size, bagCapacity);
 
-        if (playerId != null) {
-            Player player = playerRepository.findById(playerId)
-                    .orElseThrow(() -> new EntityNotFoundException("Player not found"));
-            inventoryService.addItemToInventory(item.getId(), player.getInventory().getId());
+        if (inventoryId != null) {
+            inventoryService.addItemToInventory(item.getId(), inventoryId);
         } else {
             Campaign campaign = getCampaignByCode(campaignCode);
             freeItemRepository.save(new FreeItem(campaign, item, null));

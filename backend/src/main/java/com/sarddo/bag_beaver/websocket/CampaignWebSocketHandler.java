@@ -148,9 +148,9 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     String itemDescription = root.get("itemDescription").asString();
                     Double itemSize = root.get("itemSize").asDouble();
                     Double bagCapacity = root.hasNonNull("bagCapacity") ? root.get("bagCapacity").asDouble() : null;
-                    Long playerId = root.hasNonNull("playerId") ? root.get("playerId").asLong() : null;
+                    Long inventoryId = root.hasNonNull("inventoryId") ? root.get("inventoryId").asLong() : null;
 
-                    handleCreateItem(campaignCode, itemName, itemDescription, itemSize, bagCapacity, playerId);
+                    handleCreateItem(campaignCode, itemName, itemDescription, itemSize, bagCapacity, inventoryId);
                 });
                 case "DELETE_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -426,11 +426,13 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
     // Item Handlers
     private void handleCreateItem(String campaignCode, String name, String description,
-                                  Double size, Double bagCapacity, Long playerId) {
-        campaignService.createItem(campaignCode, name, description, size, bagCapacity, playerId);
+                                  Double size, Double bagCapacity, Long inventoryId) {
+        campaignService.createItem(campaignCode, name, description, size, bagCapacity, inventoryId);
 
-        if (playerId != null) {
-            broadcaster.notifyInventoryChange(campaignCode, playerId, this.playerService);
+        Player owner = campaignService.getInventoryOwner(inventoryId);
+
+        if (owner != null) {
+            broadcaster.notifyInventoryChange(campaignCode, owner.getId(), this.playerService);
         } else {
             broadcaster.notifyFreeItemsChange(campaignCode, this.campaignService);
         }

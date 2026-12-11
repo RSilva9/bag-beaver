@@ -20,11 +20,11 @@
         isBag
     }: InventoryProps = $props();
 
-    let player = $derived(
-        ownerId ?
-        (game.dmData?.players.find(p => p.id === ownerId))
-        :
-        game.dmData?.players.find(p => p.inventory.id === inventoryId));
+    let player = $derived(game.dmData ? 
+        game.dmData.players.find(p => p.id === ownerId) 
+        : 
+        game.player
+    );
     let inventory = $derived(
         isBag ?
         (player?.inventory.items.find(i => i.id === inventoryId)?.bag)
@@ -41,7 +41,7 @@
 
     function handleDiscardItem(itemId: number) {
         send('DISCARD_ITEM', {
-            campaignCode: game.dmData?.campaignSummary.code,
+            campaignCode: game.campaignCode,
             itemId
         });
     }
@@ -54,7 +54,7 @@
         if(itemToTransfer === null) return;
 
         send('TRANSFER_ITEM', {
-            campaignCode: game.dmData?.campaignSummary.code,
+            campaignCode: game.campaignCode,
             giverId: inventory?.id,
             getterId: destinationInventory?.id,
             itemId: itemToTransfer.id
@@ -73,7 +73,7 @@
         if(itemToMove === null) return;
 
         send('TRANSFER_ITEM', {
-            campaignCode: game.dmData?.campaignSummary.code,
+            campaignCode: game.campaignCode,
             giverId: inventory?.id,
             getterId: destinationInventory?.id,
             itemId: itemToMove?.id
@@ -92,7 +92,7 @@
         if(itemIdToDrop === null) return;
 
         send('DROP_ITEM', {
-            campaignCode: game.dmData?.campaignSummary.code,
+            campaignCode: game.campaignCode,
             playerId: player?.id,
             itemId: itemIdToDrop,
             note

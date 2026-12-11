@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { game, send } from "$lib/socket.svelte";
 	import { field, input, primary } from "$lib/talwindstyles";
+	import { type Inventory, type Player } from "$lib/types";
     
     const {
         isOpen,
@@ -13,7 +14,9 @@
     let bagCapacity: number = $state(0);
     let giveToPlayer: boolean = $state(false);
     let isBag: boolean = $state(false);
-    let selectedPlayer: number | null = $state(null)
+    let selectedPlayer = $state<Player | null>(null);
+    let selectedInventory = $state<Inventory | null>(null);
+    let bags = $derived(selectedPlayer?.inventory.items.filter(i => i.bag));
     let filteredPlayers = $derived(
         (game.dmData?.players ?? []).filter(
             p => p.inventory.capacity - p.inventory.used >= itemSize
@@ -29,7 +32,7 @@
             itemDescription,
             itemSize,
             ...(isBag ? { bagCapacity } : {}),
-            ...(giveToPlayer && selectedPlayer !== null ? { playerId: selectedPlayer } : {})
+            ...(giveToPlayer && selectedInventory !== null ? { inventoryId: selectedInventory.id } : {})
         });
 
 
@@ -119,6 +122,15 @@
                             {/each}
                         </select>
                     </label>
+                    {#if selectedPlayer}
+                        <select bind:value={selectedInventory} class={input}>
+                            {#each bags as bag}
+                                <option value={bag}>
+                                    {bag.name}
+                                </option>
+                            {/each}
+                        </select>
+                    {/if}
                 {/if}
             </div>
             <div class="actions">
