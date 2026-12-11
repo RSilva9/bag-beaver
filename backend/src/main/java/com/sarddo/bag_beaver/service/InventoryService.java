@@ -2,6 +2,7 @@ package com.sarddo.bag_beaver.service;
 
 import com.sarddo.bag_beaver.model.Inventory;
 import com.sarddo.bag_beaver.model.Item;
+import com.sarddo.bag_beaver.model.Player;
 import com.sarddo.bag_beaver.repository.InventoryRepository;
 import com.sarddo.bag_beaver.repository.ItemRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -48,6 +49,18 @@ public class InventoryService {
                 .orElseThrow(() -> new EntityNotFoundException("Inventory not found."));
         inventory.removeItem(item);
         itemRepository.delete(item);
+    }
+
+    @Transactional
+    public void transferItem(Long giverId, Long getterId, Long itemId) {
+        Inventory giver = inventoryRepository.findById(giverId)
+                .orElseThrow(() -> new EntityNotFoundException("Giver inventory not found"));
+        Inventory getter = inventoryRepository.findById(getterId)
+                .orElseThrow(() -> new EntityNotFoundException("Getter inventory not found"));
+        Item item = itemRepository.findById(itemId)
+                .orElseThrow(() -> new EntityNotFoundException("Item not found"));
+
+        this.moveItem(item, giver, getter);
     }
 
     @Transactional

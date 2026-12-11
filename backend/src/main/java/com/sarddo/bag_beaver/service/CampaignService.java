@@ -151,13 +151,13 @@ public class CampaignService {
     }
 
     @Transactional
-    public void pickUpItem(String campaignCode, Long playerId, Long itemId) {
-        Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new EntityNotFoundException("Player not found"));
+    public void pickUpItem(String campaignCode, Long inventoryId, Long itemId) {
         FreeItem freeItem = freeItemRepository.findByCampaign_CodeAndItem_Id(campaignCode, itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
 
-        player.getInventory().addItem(freeItem.getItem());
+        Optional<Inventory> inventory = inventoryRepository.findById(inventoryId);
+
+        inventory.ifPresent(inv -> inv.addItem(freeItem.getItem()));
         freeItemRepository.delete(freeItem);
     }
 

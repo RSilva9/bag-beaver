@@ -3,13 +3,21 @@
 - Created simple prototype views for both DM and player (main menu, campaign view).
 
 # 08/12/26
-- Made feature: create items and assign them to players during creation(only if they have enough space available).
-- Made feature: create bags (same as items but with a linked inventory).
+- Added feature: create items and assign them to players during creation(only if they have enough space available).
+- Added feature: create bags (same as items but with a linked inventory).
     - TODO: Make feature to assign items to specific player bags instead of players themselves.
-- Made modal to view a player's inventory as DM.
+- Added a modal to view a player's inventory as DM.
 
 # 09/12/26
 - Merged create item and create bag functions.
 - Changed "DroppedItems" to "FreeItems".
-- Added function to assign a free item to a player.
+- Added feature to assign a free item to a player.
     - TODO: All selects show the same name after selecting it, looks ugly (FIX!).
+
+# 10/12/26
+- Added a modal that pops up when sending an item to a player.
+    - Allows the possibility to select a player's specific bag to send the item to.
+- Added bag navigation in DM view.
+- Added feature to discard items.
+- Added feature to move items in between bags.
+- Added feature to transfer items to other players (also lets you select their specific bag).

@@ -122,9 +122,10 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 case "PICK_UP_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long playerId = root.get("playerId").asLong();
+                    Long inventoryId = root.get("inventoryId").asLong();
                     Long itemId = root.get("itemId").asLong();
 
-                    handlePickUpItem(campaignCode, playerId, itemId);
+                    handlePickUpItem(campaignCode, playerId, inventoryId, itemId);
                 });
                 case "CREATE_PLAYER" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -140,15 +141,6 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                     Long itemId = root.get("itemId").asLong();
 
                     handleTransferItem(campaignCode, giverId, getterId, itemId);
-                }
-                case "MOVE_IN_OR_OUT_OF_BAG" -> {
-                    String campaignCode = root.get("campaignCode").asString();
-                    Long playerId = root.get("playerId").asLong();
-                    Long itemId = root.get("itemId").asLong();
-                    Long bagId = root.get("bagId").asLong();
-                    Boolean into = root.get("into").asBoolean();
-
-                    handleMoveInOrOutOfBag(campaignCode, itemId, bagId, into, playerId);
                 }
                 case "CREATE_ITEM" -> requireDM(session, () -> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -406,8 +398,8 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         broadcaster.notifyFreeItemsChange(campaignCode, this.campaignService);
     }
 
-    private void handlePickUpItem(String campaignCode, Long playerId, Long itemId) {
-        campaignService.pickUpItem(campaignCode, playerId, itemId);
+    private void handlePickUpItem(String campaignCode, Long playerId, Long inventoryId, Long itemId) {
+        campaignService.pickUpItem(campaignCode, inventoryId, itemId);
         broadcaster.notifyInventoryChange(campaignCode, playerId, this.playerService);
         broadcaster.notifyFreeItemsChange(campaignCode, this.campaignService);
     }
@@ -423,14 +415,13 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void handleTransferItem(String campaignCode, Long giverId, Long getterId, Long itemId) {
-        playerService.transferItem(giverId, getterId, itemId);
-        broadcaster.notifyInventoryChange(campaignCode, giverId, this.playerService);
-        broadcaster.notifyInventoryChange(campaignCode, getterId, this.playerService);
-    }
+        inventoryService.transferItem(giverId, getterId, itemId);
 
-    private void handleMoveInOrOutOfBag(String campaignCode, Long itemId, Long bagId, Boolean into, Long playerId) {
-        playerService.moveInOrOutOfBag(itemId, bagId, into, playerId);
-        broadcaster.notifyInventoryChange(campaignCode, playerId, this.playerService);
+        Player giverPlayer = campaignService.getInventoryOwner(giverId);
+        Player getterPlayer = campaignService.getInventoryOwner(getterId);
+
+        broadcaster.notifyInventoryChange(campaignCode, giverPlayer.getId(), this.playerService);
+        broadcaster.notifyInventoryChange(campaignCode, getterPlayer.getId(), this.playerService);
     }
 
     // Item Handlers

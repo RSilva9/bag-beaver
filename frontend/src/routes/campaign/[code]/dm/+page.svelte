@@ -4,12 +4,16 @@
 	import CreatePlayer from "$lib/components/CreatePlayer.svelte";
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
-	import { primary } from "$lib/talwindstyles";
+	import { field, input, primary, secondary } from "$lib/talwindstyles";
+	import type { Player, Inventory as PlayerInventory } from "$lib/types";
 	import { modals } from "svelte-modals";
     
     const players = $derived(game.dmData?.players ?? []);
     const freeItems = $derived(game.dmData?.freeItems ?? []);
-    let freeItemReciever: number | null = $state(null);
+    let freeItemReceiver: Player | null = $state(null);
+    let receiverInventories: PlayerInventory[] | null = $state(null);
+    let receiverInventoryId: number | null = $state(null);
+    let itemToGive: number | null = $state(null);
     
     function handleOpenCreatePlayer() {
         modals.open(CreatePlayer)
@@ -20,22 +24,45 @@
     }
 
     function handleOpenPlayerInventory(inventoryId: number) {
-        modals.open(Inventory, { inventoryId })
+        modals.open(Inventory, { ownerId: null, inventoryId, isBag: false })
     }
 
     function handlePickUpItem(itemId: number) {
+        itemToGive = itemId;
+    }
+
+    function confirmPickup() {
+        if(itemToGive === null || freeItemReceiver === null) return;
+
         send('PICK_UP_ITEM', {
             campaignCode: game.dmData?.campaignSummary.code,
-            playerId: freeItemReciever,
-            itemId
+            playerId: freeItemReceiver.id,
+            inventoryId: receiverInventoryId,
+            itemId: itemToGive
         })
-        freeItemReciever = null;
+
+        itemToGive = null;
+        freeItemReceiver = null;
     }
 
     function returnToMenu() {
         localStorage.clear();
         goto("/");
     }
+
+    $effect(() => {
+        if (!freeItemReceiver) {
+            receiverInventories = null;
+            return;
+        }
+
+        const bagInventories = freeItemReceiver.inventory.items
+            .map((item) => item.bag)
+            .filter((bag): bag is PlayerInventory => bag !== null && bag !== undefined);
+
+        receiverInventories = [freeItemReceiver.inventory, ...bagInventories];
+    })
+
 </script>
 
 <main class="mx-auto flex flex-col gap-4 p-4">
@@ -81,13 +108,6 @@
                         <p>Size: {item.item.size}</p>
                         <p>{item.note}</p>
                     </div>
-                    <select bind:value={freeItemReciever}>
-                        {#each players as player}
-                            <option value={player.id}>
-                                {player.name}
-                            </option>
-                        {/each}
-                    </select>
                     <button class={primary} onclick={() => handlePickUpItem(item.item.id)}>Give</button>
                 </div>
             {/each}
@@ -95,3 +115,35 @@
     </div>
 
 </main>
+
+{#if itemToGive !== null}
+    <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
+        <div class="backdrop pointer-events-auto"></div>
+        <form class="contents relative z-10" onsubmit={(event) => {
+            event.preventDefault();
+            confirmPickup();
+        }}>
+            <select bind:value={freeItemReceiver}>
+                {#each players as player}
+                    <option value={player}>
+                        {player.name}
+                    </option>
+                {/each}
+            </select>
+            <select bind:value={receiverInventoryId}>
+                {#each receiverInventories as inventory}
+                    <option value={inventory.id}>
+                        {inventory.name}
+                    </option>
+                {/each}
+            </select>
+            <div class="actions">
+                <button type="button" class={secondary} onclick={() => {
+                    itemToGive = null
+                    freeItemReceiver = null
+                }}>Cancel</button>
+                <button type="submit" class={primary}>Give</button>
+            </div>
+        </form>
+    </div>
+{/if}

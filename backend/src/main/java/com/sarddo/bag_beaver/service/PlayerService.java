@@ -46,42 +46,4 @@ public class PlayerService {
 
         return player;
     }
-
-    @Transactional
-    public void transferItem(Long giverId, Long getterId, Long itemId) {
-        Player giver = playerRepository.findById(giverId)
-                .orElseThrow(() -> new EntityNotFoundException("Giver player not found"));
-        Player getter = playerRepository.findById(getterId)
-                .orElseThrow(() -> new EntityNotFoundException("Getter player not found"));
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new EntityNotFoundException("Item not found"));
-
-        inventoryService.moveItem(item, giver.getInventory(), getter.getInventory());
-    }
-
-    @Transactional
-    public void moveInOrOutOfBag(Long itemId, Long bagId, Boolean into, Long playerId) {
-        Player player = playerRepository.findById(playerId)
-                .orElseThrow(() -> new EntityNotFoundException("Player not found"));
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new EntityNotFoundException("Item not found"));
-        Item bag = itemRepository.findById(bagId)
-                .orElseThrow(() -> new EntityNotFoundException("Bag not found"));
-
-        if(into){
-            if (bag.getOwnInventory() == null) {
-                throw new IllegalStateException("The selected item is not a bag.");
-            }
-            if (item.getId().equals(bag.getId())) {
-                throw new IllegalStateException("A bag cannot be placed inside itself.");
-            }
-            if (!player.getInventory().getItems().contains(bag)) {
-                throw new EntityNotFoundException("Player does not have the selected bag.");
-            }
-
-            inventoryService.moveItem(item, player.getInventory(), bag.getOwnInventory());
-        } else {
-            inventoryService.moveItem(item, bag.getOwnInventory(), player.getInventory());
-        }
-    }
 }
