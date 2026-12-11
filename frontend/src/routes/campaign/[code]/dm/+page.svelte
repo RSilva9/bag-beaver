@@ -5,15 +5,15 @@
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
 	import { field, input, primary, secondary } from "$lib/talwindstyles";
-	import type { Player, Inventory as PlayerInventory } from "$lib/types";
+	import type { Item, Player, Inventory as TInventory } from "$lib/types";
 	import { modals } from "svelte-modals";
     
     const players = $derived(game.dmData?.players ?? []);
     const freeItems = $derived(game.dmData?.freeItems ?? []);
-    let freeItemReceiver: Player | null = $state(null);
-    let receiverInventories: PlayerInventory[] | null = $state(null);
-    let receiverInventoryId: number | null = $state(null);
-    let itemToGive: number | null = $state(null);
+    let freeItemReceiver = $state<Player | null>(null);
+    let receiverInventories = $state<TInventory[] | null>(null);
+    let receiverInventoryId = $state<number | null>(null);
+    let itemToGive = $state<Item | null>(null);
     
     function handleOpenCreatePlayer() {
         modals.open(CreatePlayer)
@@ -27,8 +27,8 @@
         modals.open(Inventory, { ownerId: null, inventoryId, isBag: false })
     }
 
-    function handlePickUpItem(itemId: number) {
-        itemToGive = itemId;
+    function handlePickUpItem(item: Item) {
+        itemToGive = item;
     }
 
     function confirmPickup() {
@@ -38,7 +38,7 @@
             campaignCode: game.dmData?.campaignSummary.code,
             playerId: freeItemReceiver.id,
             inventoryId: receiverInventoryId,
-            itemId: itemToGive
+            itemId: itemToGive.id
         })
 
         itemToGive = null;
@@ -58,10 +58,25 @@
 
         const bagInventories = freeItemReceiver.inventory.items
             .map((item) => item.bag)
-            .filter((bag): bag is PlayerInventory => bag !== null && bag !== undefined);
+            .filter((bag): bag is TInventory => bag !== null 
+                && bag !== undefined
+                && enoughSpace(bag, itemToGive!)
+            );
 
-        receiverInventories = [freeItemReceiver.inventory, ...bagInventories];
+        if(enoughSpace(freeItemReceiver.inventory, itemToGive!)) {
+            receiverInventories = [freeItemReceiver.inventory, ...bagInventories];
+        } else {
+            receiverInventories = bagInventories;
+        }
     })
+
+    function enoughSpace(inv: TInventory, item: Item): boolean {
+        return inv.capacity - inv.used >= item.size;
+    }
+
+    function playerHasEnoughSpace(player: Player, item: Item): boolean {
+        return enoughSpace(player.inventory, item) || player.inventory.items.filter(i => i.bag !== null).some(b => enoughSpace(b.bag!, item)); 
+    }
 
 </script>
 
@@ -108,7 +123,7 @@
                         <p>Size: {item.item.size}</p>
                         <p>{item.note}</p>
                     </div>
-                    <button class={primary} onclick={() => handlePickUpItem(item.item.id)}>Give</button>
+                    <button class={primary} onclick={() => handlePickUpItem(item.item)}>Give</button>
                 </div>
             {/each}
         </div>
@@ -125,9 +140,11 @@
         }}>
             <select bind:value={freeItemReceiver}>
                 {#each players as player}
-                    <option value={player}>
-                        {player.name}
-                    </option>
+                    {#if playerHasEnoughSpace(player, itemToGive)}
+                        <option value={player}>
+                            {player.name}
+                        </option>
+                    {/if}
                 {/each}
             </select>
             <select bind:value={receiverInventoryId}>

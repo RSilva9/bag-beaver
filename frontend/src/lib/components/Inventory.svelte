@@ -3,7 +3,7 @@
 	import { field, input, primary, secondary } from "$lib/talwindstyles";
 	import { modals, type ModalProps } from "svelte-modals";
     import Inventory from '$lib/components/Inventory.svelte';
-	import type { Item } from "$lib/types";
+	import type { Item, Player, Inventory as TInventory } from "$lib/types";
 
     interface InventoryProps extends ModalProps {
         ownerId: number | null;
@@ -34,10 +34,10 @@
     let bags = $derived(player?.inventory.items.filter(i => i.bag !== null));
     let note = $state<string>("");
     let itemIdToDrop = $state<number | null>(null);
-    let itemIdToMove = $state<number | null>(null);
+    let itemToMove = $state<Item | null>(null);
     let itemToTransfer = $state<Item | null>(null);
-    let destinationPlayerId = $state<number | null>(null);
-    let destinationBagId = $state<number | null>(null);
+    let destinationPlayer = $state<Player | null>(null);
+    let destinationInventory = $state<TInventory | null>(null);
 
     function handleDiscardItem(itemId: number) {
         send('DISCARD_ITEM', {
@@ -53,38 +53,34 @@
     function confirmTransferItem() {
         if(itemToTransfer === null) return;
 
-        console.log(inventory?.id);
-        console.log(destinationBagId);
-        console.log(itemIdToMove);
-
         send('TRANSFER_ITEM', {
             campaignCode: game.dmData?.campaignSummary.code,
             giverId: inventory?.id,
-            getterId: destinationBagId,
+            getterId: destinationInventory?.id,
             itemId: itemToTransfer.id
         })
 
         itemToTransfer = null;
-        destinationBagId = null;
-        destinationPlayerId = null;
+        destinationInventory = null;
+        destinationPlayer = null;
     }
 
-    function handleMoveItem(itemId: number) {
-        itemIdToMove = itemId;
+    function handleMoveItem(item: Item) {
+        itemToMove = item;
     }
 
     function confirmMoveItem() {
-        if(itemIdToMove === null) return;
+        if(itemToMove === null) return;
 
         send('TRANSFER_ITEM', {
             campaignCode: game.dmData?.campaignSummary.code,
             giverId: inventory?.id,
-            getterId: destinationBagId,
-            itemId: itemIdToMove
+            getterId: destinationInventory?.id,
+            itemId: itemToMove?.id
         })
 
-        itemIdToMove = null;
-        destinationBagId = null;
+        itemToMove = null;
+        destinationInventory = null;
     }
     
     function handleDropItem(itemId: number) {
@@ -104,6 +100,18 @@
 
         itemIdToDrop = null;
         note = "";
+    }
+
+    function enoughSpace(inv: TInventory): boolean {
+        if(itemToTransfer) {
+            return inv.capacity - inv.used >= itemToTransfer?.size!;
+        } else {
+            return inv.capacity - inv.used >= itemToMove?.size!;
+        }
+    }
+
+    function playerHasEnoughSpace(pl: Player): boolean {
+        return enoughSpace(pl.inventory) || pl.inventory.items.filter(i => i.bag !== null).some(b => enoughSpace(b.bag!)); 
     }
 </script>
 
@@ -138,7 +146,7 @@
                                 <div class="flex gap-2">
                                     <button class={primary} onclick={() => handleDiscardItem(item.id)}>Discard</button>
                                     <button class={primary} onclick={() => handleTransferItem(item)}>Transfer</button>
-                                    <button class={primary} onclick={() => handleMoveItem(item.id)}>Move</button>
+                                    <button class={primary} onclick={() => handleMoveItem(item)}>Move</button>
                                     <button class={primary} onclick={() => handleDropItem(item.id)}>Drop</button>
                                 </div>
                             </td>
@@ -220,27 +228,27 @@
     </div>
 {/if}
 
-{#if itemIdToMove !== null}
+{#if itemToMove !== null}
     <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
         <div class="backdrop pointer-events-auto"></div>
         <form class="contents relative z-10" onsubmit={(event) => {
             event.preventDefault();
             confirmMoveItem();
         }}>
-            <select bind:value={destinationBagId}>
-                {#if isBag}
-                    <option value={player?.inventory.id}>
+            <select bind:value={destinationInventory}>
+                {#if isBag && enoughSpace(player?.inventory!)}
+                    <option value={player?.inventory}>
                         {player?.inventory.name}
                     </option>
                 {/if}
-                {#each bags?.filter(b => b.bag?.id !== inventory?.id) as bag}
-                    <option value={bag?.bag?.id}>
+                {#each bags?.filter(b => b.bag?.id !== inventory?.id && enoughSpace(b.bag!)) as bag}
+                    <option value={bag?.bag}>
                         {bag.name}
                     </option>
                 {/each}
             </select>
             <div class="actions">
-                <button type="button" class={secondary} onclick={() => itemIdToMove = null}>Cancel</button>
+                <button type="button" class={secondary} onclick={() => itemToMove = null}>Cancel</button>
                 <button type="submit" class={primary}>Move</button>
             </div>
         </form>
@@ -254,23 +262,29 @@
             event.preventDefault();
             confirmTransferItem();
         }}>
-            <select bind:value={destinationPlayerId}>
-                {#each game.dmData?.players as player}
-                    <option value={player.id}>
-                        {player.name}
-                    </option>
+            <select bind:value={destinationPlayer}>
+                {#each game.dmData?.players.filter(p => p.id !== player?.id) as play}
+                    {#if playerHasEnoughSpace(play)}
+                        <option value={play}>
+                            {play.name}
+                        </option>
+                    {/if}
                 {/each}
             </select>
-            {#if destinationPlayerId}
-                <select bind:value={destinationBagId}>
-                    <option value={game.dmData?.players.find(p => p.id === destinationPlayerId)?.inventory.id}>
-                        {game.dmData?.players.find(p => p.id === destinationPlayerId)?.inventory.name}
-                    </option>
-                    {#each game.dmData?.players.find(p => p.id === destinationPlayerId)?.
-                        inventory.items.filter(i => i.bag !== null && (i.bag.capacity - i.bag.used) >= itemToTransfer?.size!) as bag}
-                        <option value={bag?.bag?.id}>
-                            {bag.name}
+            {#if destinationPlayer}
+                <select bind:value={destinationInventory}>
+                    {#if enoughSpace(destinationPlayer.inventory!)}
+                        <option value={game.dmData?.players.find(p => p.id === destinationPlayer?.id)?.inventory}>
+                            {game.dmData?.players.find(p => p.id === destinationPlayer?.id)?.inventory.name}
                         </option>
+                    {/if}
+                    {#each game.dmData?.players.find(p => p.id === destinationPlayer?.id)?.
+                        inventory.items.filter(i => i.bag !== null && enoughSpace(i.bag!)) as bag}
+                        {#if !itemToTransfer.bag}
+                            <option value={bag?.bag}>
+                                {bag.name}
+                            </option>
+                        {/if}
                     {/each}
                 </select>
             {/if}

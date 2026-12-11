@@ -12,7 +12,6 @@
 - Merged create item and create bag functions.
 - Changed "DroppedItems" to "FreeItems".
 - Added feature to assign a free item to a player.
-    - TODO: All selects show the same name after selecting it, looks ugly (FIX!).
 
 # 10/12/26
 - Added a modal that pops up when sending an item to a player.
@@ -21,3 +20,8 @@
 - Added feature to discard items.
 - Added feature to move items in between bags.
 - Added feature to transfer items to other players (also lets you select their specific bag).
+
+# 11/12/26
+- Fixed bag selection bug when transfering items (now correctly checks available capacity).
+- Fixed bag selection bug when moving items in beteween bags.
+- Fixed bag selection bug when giving free items to players.

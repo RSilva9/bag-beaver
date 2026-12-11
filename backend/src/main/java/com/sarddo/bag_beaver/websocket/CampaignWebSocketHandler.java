@@ -406,7 +406,7 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
     // Player Handlers
     private void handleCreatePlayer(String campaignCode, String playerName, Double inventoryCapacity) {
-        Player player = playerService.createPlayer(playerName, "main", inventoryCapacity, campaignCode);
+        Player player = playerService.createPlayer(playerName, "Main Inventory", inventoryCapacity, campaignCode);
         Map<String, Object> message = Map.of(
                 "type", "PLAYER_CREATED",
                 "playerId", player.getId()
