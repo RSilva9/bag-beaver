@@ -254,11 +254,6 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
         PlayerDTO player = playerService.getPlayerByName(campaignCode, playerName);
         replaceOldSession(broadcaster.findSessionByPlayerId(campaignCode, player.id()), session);
 
-        Map<String, Object> message = Map.of(
-                "type", "CAMPAIGN_JOINED",
-                "player", player
-        );
-
         Connection connection = new Connection(
                 campaignCode,
                 player.id(),

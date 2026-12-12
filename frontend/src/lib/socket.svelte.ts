@@ -124,8 +124,7 @@ export function handle(msg: any) {
             if(game.party) {
                 const index = game.party.findIndex(p => p.id === msg.playerId);
                 if(index !== -1) {
-                    game.party[index].used = msg.used; 
-                    game.party[index].max = msg.max;
+                    game.party[index].availableCapacity = msg.availableCapacity;
                 }
             }
             break;

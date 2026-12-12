@@ -29,6 +29,10 @@
 - Added player view of inventory.
     - Player can now move items between bags and drop items.
 
+# 12/12/26
+- Added BagSummary and changed PlayerSummary to reflect backend changes.
+- Modified Inventory component to work both in DM and Player view.
+    - DM now maps game.dmData.players to PlayerSummary in order to use a single list for the whole component.
+- Fixed multiple bugs related to item transfering.
 
-TODO: FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW
-TODO: ADD BAGS TO PLAYERSUMMARY
+TODO: FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW (AND DM VIEW)!!!!!!!!!!

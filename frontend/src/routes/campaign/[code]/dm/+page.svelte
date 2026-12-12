@@ -120,6 +120,7 @@
                 <div class="flex justify-between w-full">
                     <div class="flex gap-5">
                         <p>{item.item.name}</p>
+                        <p>{item.item.description}</p>
                         <p>Size: {item.item.size}</p>
                         <p>{item.note}</p>
                     </div>

@@ -37,6 +37,9 @@
 ## 11/12/26
 - Changed createItem's item assignment to target inventory instead of player.
 
+## 12/12/26
+- Added BagSummary to represent bag data for players.
+- Changed PlayerSummary to include BagSummary.
+
 ### TODO
 - FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW
-- ADD BAGS TO PLAYERSUMMARY

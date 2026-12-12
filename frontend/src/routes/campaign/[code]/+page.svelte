@@ -10,8 +10,8 @@
     let items = $derived(inventory?.items.filter(i => !i.bag));
     let bags = $derived(inventory?.items.filter(i => i.bag));
     let itemToMove = $state<Item | null>(null);
-    let destinationInventory = $state<TInventory | null>(null);
-    let destinationPlayer = $state<Player | null>(null);
+    let destinationInventoryId = $state<number | null>(null);
+    let destinationPlayer = $state<PlayerSummary | null>(null);
     let itemToTransfer = $state<Item | null>(null);
 
     function returnToMenu() {
@@ -33,12 +33,12 @@
         send('TRANSFER_ITEM', {
             campaignCode: game.campaignCode,
             giverId: inventory?.id,
-            getterId: destinationInventory?.id,
+            getterId: destinationInventoryId,
             itemId: itemToMove?.id
         })
 
         itemToMove = null;
-        destinationInventory = null;
+        destinationInventoryId = null;
     }
 
     function handleDiscardItem(itemId: number) {
@@ -58,23 +58,23 @@
         send('TRANSFER_ITEM', {
             campaignCode: game.campaignCode,
             giverId: inventory?.id,
-            getterId: destinationInventory?.id,
+            getterId: destinationInventoryId,
             itemId: itemToTransfer.id
         })
 
         itemToTransfer = null;
-        destinationInventory = null;
+        destinationInventoryId = null;
         destinationPlayer = null;
     }
 
-    function enoughSpace(available: number, item: Item): boolean {
-        return available >= item.size;
+    function enoughSpace(available: number): boolean {
+        const item = itemToMove ?? itemToTransfer;
+        return available >= item!.size;
     }
 
-    // TODO: ADD BAGS TO PLAYERSUMMARY
     function playerHasEnoughSpace(player: PlayerSummary): boolean {
-        return enoughSpace(player.max - player.used, itemToTransfer!) 
-        || player.inventory.items.filter(i => i.bag !== null).some(b => enoughSpace(b.bag!, itemToTransfer!)); 
+        return enoughSpace(player.availableCapacity) 
+        || player.bags.some(b => enoughSpace(b.availableCapacity)); 
     }
 
 </script>
@@ -110,7 +110,7 @@
                             <td class="py-2">
                                 <div class="flex gap-2">
                                     <button class={primary} onclick={() => handleDiscardItem(item.id)}>Discard</button>
-                                    <button class={primary} >Transfer</button>
+                                    <button class={primary} onclick={() => handleTransferItem(item)}>Transfer</button>
                                     <button class={primary} onclick={() => handleMoveItem(item)}>Move</button>
                                     <button class={primary}>Drop</button>
                                 </div>
@@ -148,7 +148,7 @@
                             <td class="py-2">
                                 <div class="flex gap-2">
                                     <button class={primary}>Discard</button>
-                                    <button class={primary}>Transfer</button>
+                                    <button class={primary} onclick={() => handleTransferItem(bag)}>Transfer</button>
                                     <button class={primary} onclick={() => handleOpenInventory(bag.id!)}>Open</button>
                                     <button class={primary}>Drop</button>
                                 </div>
@@ -167,9 +167,9 @@
             event.preventDefault();
             confirmMoveItem();
         }}>
-            <select bind:value={destinationInventory}>
-                {#each bags?.filter(b => b.bag?.id !== inventory?.id && enoughSpace(b.bag!, itemToMove!)) as bag}
-                    <option value={bag?.bag}>
+            <select bind:value={destinationInventoryId}>
+                {#each bags?.filter(b => b.bag?.id !== inventory?.id && enoughSpace(b.bag?.capacity! - b.bag?.used!)) as bag}
+                    <option value={bag?.bag?.id}>
                         {bag.name}
                     </option>
                 {/each}
@@ -200,19 +200,18 @@
                 {/each}
             </select>
             {#if destinationPlayer}
-                <select bind:value={destinationInventory}>
-                    {#if enoughSpace(destinationPlayer.inventory!)}
-                        <option value={game.dmData?.players.find(p => p.id === destinationPlayer?.id)?.inventory}>
-                            {game.dmData?.players.find(p => p.id === destinationPlayer?.id)?.inventory.name}
+                <select bind:value={destinationInventoryId}>
+                    {#if enoughSpace(destinationPlayer.availableCapacity)}
+                        <option value={destinationPlayer.inventoryId}>
+                            Main Inventory
                         </option>
                     {/if}
-                    {#each game.dmData?.players.find(p => p.id === destinationPlayer?.id)?.
-                        inventory.items.filter(i => i.bag !== null && enoughSpace(i.bag!)) as bag}
+                    {#each destinationPlayer.bags.filter(b => enoughSpace(b.availableCapacity)) as bag}
                         {#if !itemToTransfer.bag}
-                            <option value={bag?.bag}>
+                            <option value={bag.id}>
                                 {bag.name}
                             </option>
-                        {/if}
+                        {/if}   
                     {/each}
                 </select>
             {/if}

@@ -165,7 +165,14 @@ public class CampaignService {
                 .orElseThrow(() -> new EntityNotFoundException("Campaign not found"));
         return campaign.getPlayers().stream()
                 .filter(p -> p.getPlayerRole() != PlayerRole.DM)
-                .map(p -> new PlayerSummary(p.getId(), p.getName(), p.getInventory().getUsedSize(), p.getInventory().getCapacity()))
+                .map(p -> new PlayerSummary(
+                        p.getId(),
+                        p.getName(),
+                        p.getInventory().getId(),
+                        p.getInventory().getAvailableSize(),
+                        p.getInventory().getBags().stream().map(BagSummary::from).toList()
+                    )
+                )
                 .collect(Collectors.toList());
     }
 

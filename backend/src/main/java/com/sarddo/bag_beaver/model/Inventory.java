@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "inventories")
@@ -42,6 +43,11 @@ public class Inventory {
 
     public Double getAvailableSize() {
         return this.capacity - this.getUsedSize();
+    }
+
+    public List<Inventory> getBags() {
+        return this.items.stream().map(Item::getOwnInventory)
+                .filter(Objects::nonNull).toList();
     }
 
     public void addItem(Item item) {

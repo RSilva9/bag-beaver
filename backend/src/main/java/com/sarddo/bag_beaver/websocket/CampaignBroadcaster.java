@@ -106,9 +106,8 @@ public class CampaignBroadcaster {
 
             if (conn.role() == PlayerRole.DM) {
                 sendJson(session, dmMessage);
-            } else {
-                sendJson(session, playerMessage);
             }
+            sendJson(session, playerMessage);
         });
     }
 
@@ -116,8 +115,7 @@ public class CampaignBroadcaster {
         Map<String, Object> message = Map.of(
                 "type", "CAPACITY_UPDATED",
                 "playerId", playerId,
-                "used", used,
-                "max", max
+                "availableCapacity", max - used
         );
         broadcastToCampaign(campaignCode, message);
     }

@@ -31,11 +31,18 @@ export type CampaignSummary = {
     name: string;
 }
 
+export type BagSummary = {
+    id: number;
+    name: string;
+    availableCapacity: number; 
+}
+
 export type PlayerSummary = {
     id: number;
     name: string;
-    used: number;
-    max: number;
+    inventoryId: number;
+    availableCapacity: number;
+    bags: BagSummary[];
 }
 
 export type DMData = {
