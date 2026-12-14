@@ -34,9 +34,8 @@ export function connect() {
 
         if(token) {
             send('RESUME_SESSION', { token });
-        } else {
-            send('GET_CAMPAIGNS');
         }
+        send('GET_CAMPAIGNS');
 
     }
 
@@ -132,8 +131,10 @@ export function handle(msg: any) {
         case 'SESSION_RESUMED':
             if(msg.role === "PLAYER") {
                 game.player = msg.player;
+                send('JOIN_CAMPAIGN', { playerName: msg.player.name, campaignCode: msg.campaignCode });
             } else {
                 game.dmData = msg.campaign;
+                send('JOIN_CAMPAIGN_AS_DM', { dmSecret: msg.campaign.dmSecret, campaignCode: msg.campaign.campaignSummary.code });
             }
             game.error = null;
             break;

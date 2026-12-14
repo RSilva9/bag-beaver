@@ -49,6 +49,7 @@ export type DMData = {
     campaignSummary: CampaignSummary;
     players: Player[];
     freeItems: FreeItem[];
+    dmSecret: string;
 }
 
 export type GameData = {

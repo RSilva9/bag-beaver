@@ -41,5 +41,5 @@
 - Added BagSummary to represent bag data for players.
 - Changed PlayerSummary to include BagSummary.
 
-### TODO
-- FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW
+## 13/12/26
+- Added dmSecret to dm resume payload, added campaignCode to player resume payload.

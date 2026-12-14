@@ -45,11 +45,6 @@
         freeItemReceiver = null;
     }
 
-    function returnToMenu() {
-        localStorage.clear();
-        goto("/");
-    }
-
     $effect(() => {
         if (!freeItemReceiver) {
             receiverInventories = null;
@@ -83,7 +78,7 @@
 <main class="mx-auto flex flex-col gap-4 p-4">
 
     <nav class="flex justify-between">
-        <button class={primary} onclick={returnToMenu}>← Go Back</button>
+        <button class={primary} onclick={()=> goto("/")}>← Go Back</button>
         
         <div class="flex gap-2">
             <button class={primary} onclick={handleOpenCreatePlayer}>Create Player</button>

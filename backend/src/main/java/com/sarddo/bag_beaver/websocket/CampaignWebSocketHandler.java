@@ -262,8 +262,8 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
         String token = generateToken();
 
+        connections.put(session, connection);
         sessions.put(token, connection);
-        connections.put(session, new Connection(campaignCode, player.id(), PlayerRole.PLAYER));
 
         broadcaster.sendJson(session, Map.of(
                 "type", "CAMPAIGN_JOINED",
@@ -292,8 +292,8 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
         String token = generateToken();
 
+        connections.put(session, connection);
         sessions.put(token, connection);
-        connections.put(session, new Connection(campaignCode, null, PlayerRole.DM));
 
         Map<String, Object> message = Map.of(
                 "type", "CAMPAIGN_JOINED_AS_DM",
@@ -337,16 +337,15 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
             broadcaster.sendJson(session, Map.of(
                     "type", "SESSION_RESUMED",
                     "role", "PLAYER",
-                    "player", player
+                    "player", player,
+                    "campaignCode", connection.campaignCode()
             ));
 
             broadcaster.broadcastPlayerList(
                     connection.campaignCode(), campaignService
             );
         } else {
-            DMCampaignData data = campaignService.getDMCampaignData(
-                    connection.campaignCode()
-            );
+            DMCampaignData data = campaignService.getDMCampaignData(connection.campaignCode());
 
             broadcaster.sendJson(session, Map.of(
                     "type", "SESSION_RESUMED",

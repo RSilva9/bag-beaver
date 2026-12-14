@@ -116,16 +116,20 @@
                         Give to player
                         <select bind:value={selectedPlayer} class={input}>
                             {#each filteredPlayers as player}
-                                <option value={player.id}>
+                                <option value={player}>
                                     {player.name}
                                 </option>
                             {/each}
                         </select>
                     </label>
                     {#if selectedPlayer}
+                        <h1>HOLA</h1>
                         <select bind:value={selectedInventory} class={input}>
+                            <option value={selectedPlayer.inventory}>
+                                Main Inventory
+                            </option>
                             {#each bags as bag}
-                                <option value={bag}>
+                                <option value={bag.bag}>
                                     {bag.name}
                                 </option>
                             {/each}

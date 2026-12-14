@@ -35,4 +35,11 @@
     - DM now maps game.dmData.players to PlayerSummary in order to use a single list for the whole component.
 - Fixed multiple bugs related to item transfering.
 
-TODO: FIX SESSION NOT BEING PROPERLY RESTORED IN PLAYER VIEW (AND DM VIEW)!!!!!!!!!!
+# 13/12/26
+- Fixed session bug: now properly displays campaign list when going back to menu after refreshing page.
+- Fixed another session bug: data is now properly restored after refreshing page. 
+- Added discard and drop features in player view.
+
+## TODO
+- Make other player's bag list update on player view after adding a bag.
+- Make feature to let players (and DM) edit item names and descriptions.

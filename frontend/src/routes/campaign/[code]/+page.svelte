@@ -2,7 +2,7 @@
 	import { goto } from "$app/navigation";
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
-	import { primary, secondary } from "$lib/talwindstyles";
+	import { field, input, primary, secondary } from "$lib/talwindstyles";
 	import type { Item, Player, PlayerSummary, Inventory as TInventory } from "$lib/types";
 	import { modals } from "svelte-modals";
 
@@ -13,14 +13,29 @@
     let destinationInventoryId = $state<number | null>(null);
     let destinationPlayer = $state<PlayerSummary | null>(null);
     let itemToTransfer = $state<Item | null>(null);
-
-    function returnToMenu() {
-        localStorage.clear();
-        goto("/");
-    }
+    let itemIdToDrop = $state<number | null>(null);
+    let note = $state<string>("");
 
     function handleOpenInventory(inventoryId: number) {
         modals.open(Inventory, { ownerId: game.player?.id, inventoryId, isBag: true })
+    }
+
+    function handleDropItem(itemId: number) {
+        itemIdToDrop = itemId;
+    }
+
+    function confirmDropItem() {
+        if(itemIdToDrop === null) return;
+
+        send('DROP_ITEM', {
+            campaignCode: game.campaignCode,
+            playerId: game.player?.id,
+            itemId: itemIdToDrop,
+            note
+        })
+
+        itemIdToDrop = null;
+        note = "";
     }
 
     function handleMoveItem(item: Item) {
@@ -81,7 +96,7 @@
 
 <main class="mx-auto flex flex-col gap-4 p-4">
     <nav class="flex w-full">
-        <button onclick={returnToMenu} class={primary}>← Go Back</button>
+        <button onclick={()=> goto("/")} class={primary}>← Go Back</button>
     </nav>
     
     {#if game.player}
@@ -112,7 +127,7 @@
                                     <button class={primary} onclick={() => handleDiscardItem(item.id)}>Discard</button>
                                     <button class={primary} onclick={() => handleTransferItem(item)}>Transfer</button>
                                     <button class={primary} onclick={() => handleMoveItem(item)}>Move</button>
-                                    <button class={primary}>Drop</button>
+                                    <button class={primary} onclick={() => handleDropItem(item.id)}>Drop</button>
                                 </div>
                             </td>
                         </tr>
@@ -147,10 +162,10 @@
                             <td class="py-2 pr-4">{bag.bag?.used}/{bag.bag?.capacity}</td>
                             <td class="py-2">
                                 <div class="flex gap-2">
-                                    <button class={primary}>Discard</button>
+                                    <button class={primary} onclick={() => handleDiscardItem(bag.id)}>Discard</button>
                                     <button class={primary} onclick={() => handleTransferItem(bag)}>Transfer</button>
-                                    <button class={primary} onclick={() => handleOpenInventory(bag.id!)}>Open</button>
-                                    <button class={primary}>Drop</button>
+                                    <button class={primary} onclick={() => handleOpenInventory(bag.id)}>Open</button>
+                                    <button class={primary} onclick={() => handleDropItem(bag.id)}>Drop</button>
                                 </div>
                             </td>
                         </tr>
@@ -218,6 +233,30 @@
             <div class="actions">
                 <button type="button" class={secondary} onclick={() => itemToTransfer = null}>Cancel</button>
                 <button type="submit" class={primary}>Transfer</button>
+            </div>
+        </form>
+    </div>
+{/if}
+
+{#if itemIdToDrop !== null}
+    <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
+        <div class="backdrop pointer-events-auto"></div>
+        <form class="contents relative z-10" onsubmit={(event) => {
+            event.preventDefault();
+            confirmDropItem();
+        }}>
+            <label for="drop-note" class={field}>
+                Note
+                <input
+                    id="drop-note"
+                    type="text"
+                    class={input}
+                    bind:value={note}
+                />
+            </label>
+            <div class="actions">
+                <button type="button" class={secondary} onclick={() => itemIdToDrop = null}>Cancel</button>
+                <button type="submit" class={primary}>Drop</button>
             </div>
         </form>
     </div>
