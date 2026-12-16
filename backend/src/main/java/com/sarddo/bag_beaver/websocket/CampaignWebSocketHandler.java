@@ -158,6 +158,13 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
                     handleDeleteItem(campaignCode, itemId);
                 });
+                case "CHANGE_ITEM_EQUIP_STATUS" -> {
+                    String campaignCode = root.get("campaignCode").asString();
+                    Long itemId = root.get("itemId").asLong();
+                    ItemEquipStatus status = ItemEquipStatus.valueOf(root.get("status").asString());
+
+                    handleChangeItemEquipStatus(campaignCode, itemId, status);
+                }
                 case "CHANGE_ITEM_SIZE" -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long itemId = root.get("itemId").asLong();
@@ -439,6 +446,12 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                 "itemId", itemId
         );
         broadcaster.broadcastPlayerList(campaignCode, this.campaignService);
+    }
+
+    private void handleChangeItemEquipStatus(String campaignCode, Long itemId, ItemEquipStatus status) {
+        itemService.changeItemEquipStatus(itemId, status);
+        Long itemOwnerId = campaignService.getItemOwner(itemId).getId();
+        broadcaster.notifyInventoryChange(campaignCode, itemOwnerId, this.playerService);
     }
 
     private void handleChangeItemSize(String campaignCode, Long itemId, Double size) {

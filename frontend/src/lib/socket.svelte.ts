@@ -7,7 +7,7 @@ export const game = $state<GameData>({
     player: null as Player | null,
     party: null as PlayerSummary[] | null,
     dmData: null as DMData | null,
-    campaignCode: null as number | null,
+    campaignCode: null as string | null,
     error: null as string | null
 });
 
@@ -119,11 +119,11 @@ export function handle(msg: any) {
             }
             break;
 
-        case 'CAPACITY_UPDATED':
+        case 'PLAYER_UPDATED':
             if(game.party) {
-                const index = game.party.findIndex(p => p.id === msg.playerId);
+                const index = game.party.findIndex(p => p.id === msg.player.id);
                 if(index !== -1) {
-                    game.party[index].availableCapacity = msg.availableCapacity;
+                    game.party[index] = msg.player;
                 }
             }
             break;

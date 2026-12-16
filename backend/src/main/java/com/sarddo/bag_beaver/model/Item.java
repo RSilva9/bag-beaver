@@ -19,6 +19,9 @@ public class Item {
 
     private Double size;
 
+    @Column(name = "real_size")
+    private Double realSize;
+
     @ManyToOne
     @JoinColumn(name = "inventory_id")
     private Inventory inventory;
@@ -33,12 +36,14 @@ public class Item {
         this.name = name;
         this.description = description;
         this.size = size;
+        this.realSize = size;
     }
 
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getDescription() { return description; }
     public Double getSize() { return size; }
+    public Double getRealSize() { return realSize; }
     public Inventory getInventory() { return inventory; }
     public Inventory getOwnInventory() { return ownInventory; }
 

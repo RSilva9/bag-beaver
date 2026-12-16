@@ -2,6 +2,7 @@ package com.sarddo.bag_beaver.service;
 
 import com.sarddo.bag_beaver.model.Inventory;
 import com.sarddo.bag_beaver.model.Item;
+import com.sarddo.bag_beaver.model.ItemEquipStatus;
 import com.sarddo.bag_beaver.repository.InventoryRepository;
 import com.sarddo.bag_beaver.repository.ItemRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -59,6 +60,18 @@ public class ItemService {
             }
         } else {
             item.setSize(size);
+        }
+    }
+
+    @Transactional
+    public void changeItemEquipStatus(Long itemId, ItemEquipStatus status) {
+        Item item = itemRepository.findById(itemId)
+                .orElseThrow(() -> new EntityNotFoundException("Item not found"));
+
+        switch(status) {
+            case EQUIPPED -> changeItemSize(itemId, 0.0);
+            case UNEQUIPPED -> changeItemSize(itemId, item.getRealSize());
+            case HOLSTERED -> changeItemSize(itemId, 1.0);
         }
     }
 

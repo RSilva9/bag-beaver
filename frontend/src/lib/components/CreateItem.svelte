@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { game, send } from "$lib/socket.svelte";
-	import { field, input, primary } from "$lib/talwindstyles";
 	import { type Inventory, type Player } from "$lib/types";
+    import {field, input, primary, primaryFront, secondary, secondaryFront, 
+        sectionTitle, checkboxClass, checkboxLabelClass} from "$lib/talwindstyles";
     
     const {
         isOpen,
@@ -16,10 +17,17 @@
     let isBag: boolean = $state(false);
     let selectedPlayer = $state<Player | null>(null);
     let selectedInventory = $state<Inventory | null>(null);
-    let bags = $derived(selectedPlayer?.inventory.items.filter(i => i.bag));
+    let bags = $derived(selectedPlayer?.inventory.items
+		.filter(
+			i => i.bag
+			&&
+			i.bag.capacity - i.bag.used >= itemSize
+		));
     let filteredPlayers = $derived(
         (game.dmData?.players ?? []).filter(
             p => p.inventory.capacity - p.inventory.used >= itemSize
+			||
+			p.inventory.items.filter(i => i.bag).some(b => b.bag?.capacity! - b.bag?.used! >= itemSize)
         )
     );
 
@@ -47,99 +55,140 @@
 </script>
 
 {#if isOpen}
-    <div role="dialog" class="modal">
-        <div class="contents">
-            <h1 class="font-bold text-center text-2xl">Create Item</h1>
-            <div class="my-4">
-                <label for="name" class={field}>
-                    Item Name
-                    <input 
-                        type="text" 
-                        name="name" 
-                        class={input}
-                        bind:value={itemName}
-                    />
-                </label>
-                <label for="description" class={field}>
-                    Item Description
-                    <input 
-                        type="text" 
-                        name="description" 
-                        class={input}
-                        bind:value={itemDescription}
-                    />
-                </label>
-                <label for="size" class={field}>
-                    Item Size
-                    <input 
-                        type="number" 
-                        min={0} 
-                        name="size" 
-                        class={input}
-                        bind:value={itemSize}
-                    />
-                </label>
-                <label for="bag" class="flex gap-2">
-                    Is bag
-                    <input 
-                        type="checkbox" 
-                        name="bag" 
-                        class={input}
-                        bind:checked={isBag}
-                        onchange={() => bagCapacity = 0}
-                    />
-                </label>
-                <label for="give" class="flex gap-2">
-                    Give to player
-                    <input 
-                        type="checkbox" 
-                        name="give" 
-                        class={input}
-                        bind:checked={giveToPlayer}
-                        onchange={() => selectedPlayer = null}
-                    />
-                </label>
-                {#if isBag}
-                    <label for="bagCapacity" class={field}>
-                    Bag capacity
-                    <input 
-                        type="number" 
-                        min={0} 
-                        name="bagCapacity" 
-                        class={input}
-                        bind:value={bagCapacity}
-                    />
-                </label>
-                {/if}
-                {#if giveToPlayer}
-                    <label for="player" class={field}>
-                        Give to player
-                        <select bind:value={selectedPlayer} class={input}>
-                            {#each filteredPlayers as player}
-                                <option value={player}>
-                                    {player.name}
-                                </option>
-                            {/each}
-                        </select>
-                    </label>
-                    {#if selectedPlayer}
-                        <h1>HOLA</h1>
-                        <select bind:value={selectedInventory} class={input}>
-                            <option value={selectedPlayer.inventory}>
-                                Main Inventory
-                            </option>
-                            {#each bags as bag}
-                                <option value={bag.bag}>
-                                    {bag.name}
-                                </option>
-                            {/each}
-                        </select>
-                    {/if}
-                {/if}
-            </div>
-            <div class="actions">
-                <button onclick={handleCreateItem} class={primary}>Create</button>
-            </div>
-        </div>
-    </div>
+	<div
+		role="dialog"
+		aria-modal="true"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+		<div
+			class="fixed inset-0 bg-beaver-dark/60"
+			onclick={close}
+		></div>
+
+		<form
+			class="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+			onsubmit={(event) => {
+				event.preventDefault();
+				handleCreateItem();
+			}}
+		>
+			<h1 class="text-center text-2xl font-extrabold tracking-wide text-beaver-dark">
+				Create Item
+			</h1>
+
+			<div class="flex flex-col gap-3">
+				<label for="name" class={field}>
+					Item Name
+					<input
+						id="name"
+						type="text"
+						name="name"
+						class={input}
+						bind:value={itemName}
+					/>
+				</label>
+
+				<label for="description" class={field}>
+					Item Description
+					<input
+						id="description"
+						type="text"
+						name="description"
+						class={input}
+						bind:value={itemDescription}
+					/>
+				</label>
+
+				<label for="size" class={field}>
+					Item Size
+					<input
+						id="size"
+						type="number"
+						min={0}
+						name="size"
+						class={input}
+						bind:value={itemSize}
+					/>
+				</label>
+
+				<div class="flex flex-wrap gap-6 pt-1">
+					<label for="bag" class={checkboxLabelClass}>
+						<input
+							id="bag"
+							type="checkbox"
+							name="bag"
+							class={checkboxClass}
+							bind:checked={isBag}
+							onchange={() => (bagCapacity = 0)}
+						/>
+						Is bag
+					</label>
+
+					<label for="give" class={checkboxLabelClass}>
+						<input
+							id="give"
+							type="checkbox"
+							name="give"
+							class={checkboxClass}
+							bind:checked={giveToPlayer}
+							onchange={() => (selectedPlayer = null)}
+						/>
+						Give to player
+					</label>
+				</div>
+
+				{#if isBag}
+					<label for="bagCapacity" class={field}>
+						Bag capacity
+						<input
+							id="bagCapacity"
+							type="number"
+							min={0}
+							name="bagCapacity"
+							class={input}
+							bind:value={bagCapacity}
+						/>
+					</label>
+				{/if}
+
+				{#if giveToPlayer}
+					<label for="player" class={field}>
+						Give to player
+						<select id="player" bind:value={selectedPlayer} class={input}>
+							{#each filteredPlayers as player}
+								<option value={player}>
+									{player.name}
+								</option>
+							{/each}
+						</select>
+					</label>
+
+					{#if selectedPlayer}
+						<label for="inventory" class={field}>
+							<span class={sectionTitle}>Destination Inventory</span>
+							<select id="inventory" bind:value={selectedInventory} class={input}>
+								<option value={selectedPlayer.inventory}>
+									Main Inventory
+								</option>
+								{#each bags as bag}
+									<option value={bag.bag}>
+										{bag.name}
+									</option>
+								{/each}
+							</select>
+						</label>
+					{/if}
+				{/if}
+			</div>
+
+			<div class="mt-2 flex justify-end gap-3">
+				<button type="button" class={secondary} onclick={close}>
+					<span class={secondaryFront}>Cancel</span>
+				</button>
+				<button type="submit" class={primary}>
+					<span class={primaryFront}>Create</span>
+				</button>
+			</div>
+		</form>
+	</div>
 {/if}

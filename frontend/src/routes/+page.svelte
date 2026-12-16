@@ -1,6 +1,6 @@
 <script lang="ts">
     import { game, send } from '$lib/socket.svelte';
-    import { field, input, primary, secondary } from '$lib/talwindstyles.js';
+    import { field, input, primary, primaryFront, secondary, secondaryFront } from '$lib/talwindstyles.js';
 
     let role: string | null = $state(null);
     let campaignCode = $state('');
@@ -41,16 +41,23 @@
 
     {#if role === null}
         <p>How do you want to join?</p>
-        <div class="flex gap-2">
-            <button class="{primary} flex-1" onclick={() => chooseRole('player')}>I'm a Player</button>
-            <button class="{primary} flex-1" onclick={() => chooseRole('dm')}>I'm a DM</button>
+        <div class="flex justify-center gap-2">
+            <button class={primary} onclick={() => chooseRole('player')}>
+                <span class={primaryFront}>
+                    I'm a Player
+                </span>
+            </button>
+            <button class={secondary} onclick={() => chooseRole('dm')}>
+                <span class={secondaryFront}>
+                    I'm a DM
+                </span>
+            </button>
         </div>
     {:else}
-        <button
-        class="self-start text-sm text-stone-600 underline hover:text-stone-900"
-        onclick={() => (role = null)}
-        >
-            Switch role
+        <button class={secondary} onclick={() => (role = null)}>
+            <span class={secondaryFront}>
+                Switch role
+            </span>
         </button>
 
         <label class={field}>
@@ -77,7 +84,9 @@
             <input class={input} bind:value={playerName} placeholder="Same as in the campaign" />
         </label>
         <button class={primary} onclick={joinAsPlayer} disabled={!campaignCode || !playerName}>
-            Join Campaign
+            <span class={primaryFront}>
+                Join Campaign
+            </span>
         </button>
     {:else}
         <label class={field}>
@@ -85,10 +94,12 @@
             <input class={input} type="password" bind:value={dmSecret} />
         </label>
         <button class={primary} onclick={joinAsDM} disabled={!campaignCode || !dmSecret}>
-            Join as DM
+            <span class={primaryFront}>
+                Join as DM
+            </span>
         </button>
     
-        <h2 class="mt-4 border-t border-stone-200 pt-4 text-xl font-semibold">Create Campagin</h2>
+        <h2 class="pt-4 text-xl font-semibold">Create Campaign</h2>
         <label class={field}>
             Name
             <input class={input} bind:value={newCampaignName} />
@@ -102,7 +113,10 @@
             onclick={createCampaign}
             disabled={!newCampaignName || !newCampaignSecret}
         >
-            Create Campaign
+            <span class={secondaryFront}>
+                Create Campaign
+            </span>
+
         </button>
     {/if}
     {/if}

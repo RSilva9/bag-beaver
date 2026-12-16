@@ -10,4 +10,12 @@ public record BagSummary(Long id, String name, Double availableCapacity) {
                 bagInventory.getAvailableSize()
             );
     }
+
+    public static BagSummary from(InventoryDTO bagInventory) {
+        return new BagSummary(
+                bagInventory.id(),
+                bagInventory.name(),
+                bagInventory.capacity() - bagInventory.used()
+        );
+    }
 }

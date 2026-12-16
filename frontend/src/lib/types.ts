@@ -18,6 +18,7 @@ export type Item = {
     name: string;
     description: string;
     size: number;
+    realSize: number;
     bag: Inventory | null;
 }
 
@@ -58,6 +59,6 @@ export type GameData = {
     player: Player | null;
     party: PlayerSummary[] | null;
     dmData: DMData | null;
-    campaignCode: number | null;
+    campaignCode: string | null;
     error: string | null;
 }

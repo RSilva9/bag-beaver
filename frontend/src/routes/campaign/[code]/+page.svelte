@@ -2,7 +2,7 @@
 	import { goto } from "$app/navigation";
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
-	import { field, input, primary, secondary } from "$lib/talwindstyles";
+	import { actionDanger, actionDangerFront, actionGreen, actionGreenFront, actionNeutral, actionNeutralFront, actionsGroup, field, input, inventoryTable, itemNameCell, mainContainer, metaCell, primary, primaryFront, secondary, secondaryFront, sectionDivider, sectionTitle, tableBody, tableCell, tableHead, tableHeaderCell, tableRow } from "$lib/talwindstyles";
 	import type { Item, Player, PlayerSummary, Inventory as TInventory } from "$lib/types";
 	import { modals } from "svelte-modals";
 
@@ -82,6 +82,25 @@
         destinationPlayer = null;
     }
 
+    function handleChangeItemEquipStatus(item: Item, status: string) {
+        let isHolstered = item.realSize > item.size && item.size === 1.0;
+        let isEquipped = item.realSize > item.size && item.size === 0.0;
+    
+        if(status === "EQUIP") {
+            send("CHANGE_ITEM_EQUIP_STATUS", {
+                campaignCode: game.campaignCode,
+                itemId: item.id,
+                status: isEquipped ? "UNEQUIPPED" : "EQUIPPED"
+            })
+        } else {
+            send("CHANGE_ITEM_EQUIP_STATUS", {
+                campaignCode: game.campaignCode,
+                itemId: item.id,
+                status: isHolstered ? "UNEQUIPPED" : "HOLSTERED"
+            })
+        }
+    }
+
     function enoughSpace(available: number): boolean {
         const item = itemToMove ?? itemToTransfer;
         return available >= item!.size;
@@ -94,104 +113,140 @@
 
 </script>
 
-<main class="mx-auto flex flex-col gap-4 p-4">
-    <nav class="flex w-full">
-        <button onclick={()=> goto("/")} class={primary}>← Go Back</button>
-    </nav>
-    
+<main class={mainContainer}>
     {#if game.player}
-        <p>Joined as <strong>{game.player.name}</strong></p>
-        <table class="table-fixed text-left">
-                <colgroup>
-                    <col style="width: 25%">
-                    <col style="width: 35%">
-                    <col style="width: 25%">
-                    <col style="width: 15%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th class="py-2 pr-4">Item</th>
-                        <th class="py-2 pr-4">Description</th>
-                        <th class="py-2 pr-4">Size</th>
-                        <th class="py-2">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each items as item}
-                        <tr>
-                            <td class="py-2 pr-4">{item.name}</td>
-                            <td class="py-2 pr-4">{item.description}</td>
-                            <td class="py-2 pr-4">{item.size}</td>
-                            <td class="py-2">
-                                <div class="flex gap-2">
-                                    <button class={primary} onclick={() => handleDiscardItem(item.id)}>Discard</button>
-                                    <button class={primary} onclick={() => handleTransferItem(item)}>Transfer</button>
-                                    <button class={primary} onclick={() => handleMoveItem(item)}>Move</button>
-                                    <button class={primary} onclick={() => handleDropItem(item.id)}>Drop</button>
-                                </div>
-                            </td>
-                        </tr>
-                    {/each}
-                </tbody>
-            </table>
-            <hr class="my-5">
-            <h2 class="text-xl">Bags</h2>
-            <table class="table-fixed text-left">
-                <colgroup>
-                    <col style="width: 25%">
-                    <col style="width: 35%">
-                    <col style="width: 10%">
-                    <col style="width: 10%">
-                    <col style="width: 15%">
-                </colgroup>
-                <thead>
-                    <tr>
-                        <th class="py-2 pr-4">Item</th>
-                        <th class="py-2 pr-4">Description</th>
-                        <th class="py-2 pr-4">Size</th>
-                        <th class="py-2 pr-4">Capacity</th>
-                        <th class="py-2">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each bags as bag}
-                        <tr>
-                            <td class="py-2 pr-4">{bag.name}</td>
-                            <td class="py-2 pr-4">{bag.description}</td>
-                            <td class="py-2 pr-4">{bag.size}</td>
-                            <td class="py-2 pr-4">{bag.bag?.used}/{bag.bag?.capacity}</td>
-                            <td class="py-2">
-                                <div class="flex gap-2">
-                                    <button class={primary} onclick={() => handleDiscardItem(bag.id)}>Discard</button>
-                                    <button class={primary} onclick={() => handleTransferItem(bag)}>Transfer</button>
-                                    <button class={primary} onclick={() => handleOpenInventory(bag.id)}>Open</button>
-                                    <button class={primary} onclick={() => handleDropItem(bag.id)}>Drop</button>
-                                </div>
-                            </td>
-                        </tr>
-                    {/each}
-                </tbody>
-            </table>
+        <table class={inventoryTable}>
+        <colgroup>
+            <col style="width: 20%" />
+            <col style="width: 30%" />
+            <col style="width: 5%" />
+            <col style="width: 45%" />
+        </colgroup>
+        <thead class={tableHead}>
+            <tr>
+                <th class={tableHeaderCell}>Item</th>
+                <th class={tableHeaderCell}>Description</th>
+                <th class={tableHeaderCell}>Size</th>
+                <th class="{tableHeaderCell} text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody class={tableBody}>
+            {#each items as item}
+            <tr class={tableRow}>
+                <td class={itemNameCell}>{item.name}</td>
+                <td class={tableCell}>{item.description}</td>
+                <td class={metaCell}>{item.size}</td>
+                <td class={tableCell}>
+                <div class={actionsGroup}>
+                    <button class={actionDanger} onclick={() => handleDiscardItem(item.id)}>
+                        <span class={actionDangerFront}>Discard</span>
+                    </button>
+                        <button class={actionNeutral} onclick={() => handleTransferItem(item)}>
+                    <span class={actionNeutralFront}>Transfer</span>
+                        </button>
+                    <button class={actionNeutral} onclick={() => handleMoveItem(item)}>
+                        <span class={actionNeutralFront}>Move</span>
+                    </button>
+                    <button class={actionDanger} onclick={() => handleDropItem(item.id)}>
+                        <span class={actionDangerFront}>Drop</span>
+                    </button>
+                    <button class={actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "EQUIP")}>
+                        <span class={actionNeutralFront}>Equip/Unequip</span>
+                    </button>
+                    <button class={actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "HOLSTER")}>
+                        <span class={actionNeutralFront}>Holster/Unholster</span>
+                    </button>
+                </div>
+                </td>
+            </tr>
+            {/each}
+        </tbody>
+        </table>
+
+        <hr class={sectionDivider} />
+
+        <h2 class={sectionTitle}>Bags</h2>
+
+        <table class={inventoryTable}>
+        <colgroup>
+            <col style="width: 30%" />
+            <col style="width: 30%" />
+            <col style="width: 5%" />
+            <col style="width: 5%" />
+            <col style="width: 30%" />
+        </colgroup>
+        <thead class={tableHead}>
+            <tr>
+                <th class={tableHeaderCell}>Item</th>
+                <th class={tableHeaderCell}>Description</th>
+                <th class={tableHeaderCell}>Size</th>
+                <th class={tableHeaderCell}>Capacity</th>
+                <th class="{tableHeaderCell} text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody class={tableBody}>
+            {#each bags as bag}
+            <tr class={tableRow}>
+                <td class={itemNameCell}>{bag.name}</td>
+                <td class={tableCell}>{bag.description}</td>
+                <td class={metaCell}>{bag.size}</td>
+                <td class={metaCell}>{bag.bag?.used}/{bag.bag?.capacity}</td>
+                <td class={tableCell}>
+                <div class={actionsGroup}>
+                    <button class={actionDanger} onclick={() => handleDiscardItem(bag.id)}>
+                    <span class={actionDangerFront}>Discard</span>
+                    </button>
+                    <button class={actionNeutral} onclick={() => handleTransferItem(bag)}>
+                    <span class={actionNeutralFront}>Transfer</span>
+                    </button>
+                    <button class={actionGreen} onclick={() => handleOpenInventory(bag.id)}>
+                    <span class={actionGreenFront}>Open</span>
+                    </button>
+                    <button class={actionDanger} onclick={() => handleDropItem(bag.id)}>
+                    <span class={actionDangerFront}>Drop</span>
+                    </button>
+                </div>
+                </td>
+            </tr>
+            {/each}
+        </tbody>
+        </table>
     {/if}
 </main>
 
 {#if itemToMove !== null}
-    <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
-        <div class="backdrop pointer-events-auto"></div>
-        <form class="contents relative z-10" onsubmit={(event) => {
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Move item"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+        <div class="fixed inset-0 bg-beaver-dark/60"></div>
+        <form class="relative z-10 flex w-full max-w-md flex-col gap-4 
+        rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow
+        p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]" 
+    
+        onsubmit={(event) => {
             event.preventDefault();
             confirmMoveItem();
         }}>
-            <select bind:value={destinationInventoryId}>
-                {#each bags?.filter(b => b.bag?.id !== inventory?.id && enoughSpace(b.bag?.capacity! - b.bag?.used!)) as bag}
-                    <option value={bag?.bag?.id}>
-                        {bag.name}
-                    </option>
-                {/each}
-            </select>
-            <div class="actions">
-                <button type="button" class={secondary} onclick={() => itemToMove = null}>Cancel</button>
-                <button type="submit" class={primary}>Move</button>
+            <label class={field}>
+                Destination
+                <select class={input} bind:value={destinationInventoryId}>
+                    {#each bags?.filter(b => b.bag?.id !== inventory?.id && enoughSpace(b.bag?.capacity! - b.bag?.used!)) as bag}
+                        <option value={bag?.bag?.id}>
+                            {bag.name}
+                        </option>
+                    {/each}
+                </select>
+			</label>
+            <div class="mt-2 flex justify-end gap-3">
+                <button type="button" class={secondary} onclick={() => itemToMove = null}>
+					<span class={secondaryFront}>Cancel</span>
+				</button>
+                <button type="submit" class={primary}>
+					<span class={primaryFront}>Move</span>
+				</button>
             </div>
         </form>
     </div>
@@ -199,65 +254,96 @@
 
 
 {#if itemToTransfer !== null}
-    <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
-        <div class="backdrop pointer-events-auto"></div>
-        <form class="contents relative z-10" onsubmit={(event) => {
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Transfer item"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+        <div class="fixed inset-0 bg-beaver-dark/60"></div>
+        <form class="relative z-10 flex w-full max-w-md flex-col gap-4 
+        rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow 
+        p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+        
+        onsubmit={(event) => {
             event.preventDefault();
             confirmTransferItem();
         }}>
-            <select bind:value={destinationPlayer}>
-                {#each game.party?.filter(p => p.id !== game.player?.id) as play}
-                    {#if playerHasEnoughSpace(play)}
-                        <option value={play}>
-                            {play.name}
-                        </option>
-                    {/if}
-                {/each}
-            </select>
-            {#if destinationPlayer}
-                <select bind:value={destinationInventoryId}>
-                    {#if enoughSpace(destinationPlayer.availableCapacity)}
-                        <option value={destinationPlayer.inventoryId}>
-                            Main Inventory
-                        </option>
-                    {/if}
-                    {#each destinationPlayer.bags.filter(b => enoughSpace(b.availableCapacity)) as bag}
-                        {#if !itemToTransfer.bag}
-                            <option value={bag.id}>
-                                {bag.name}
+            <label class={field}>
+                Player
+                <select class={input} bind:value={destinationPlayer}>
+                    {#each game.party?.filter(p => p.id !== game.player?.id) as play}
+                        {#if playerHasEnoughSpace(play)}
+                            <option value={play}>
+                                {play.name}
                             </option>
-                        {/if}   
+                        {/if}
                     {/each}
                 </select>
+            </label>
+            {#if destinationPlayer}
+                <label class={field}>
+                Inventory
+                    <select class={input} bind:value={destinationInventoryId}>
+                        {#if enoughSpace(destinationPlayer.availableCapacity)}
+                            <option value={destinationPlayer.inventoryId}>
+                                Main Inventory
+                            </option>
+                        {/if}
+                        {#each destinationPlayer.bags.filter(b => enoughSpace(b.availableCapacity)) as bag}
+                            {#if !itemToTransfer.bag}
+                                <option value={bag.id}>
+                                    {bag.name}
+                                </option>
+                            {/if}   
+                        {/each}
+                    </select>
+                </label>
             {/if}
-            <div class="actions">
-                <button type="button" class={secondary} onclick={() => itemToTransfer = null}>Cancel</button>
-                <button type="submit" class={primary}>Transfer</button>
+            <div class="mt-2 flex justify-end gap-3">
+                <button type="button" class={secondary} onclick={() => (itemToTransfer = null)}>
+					<span class={secondaryFront}>Cancel</span>
+				</button>
+                <button type="submit" class={primary}>
+					<span class={primaryFront}>Transfer</span>
+				</button>
             </div>
         </form>
     </div>
 {/if}
 
 {#if itemIdToDrop !== null}
-    <div role="dialog" aria-modal="true" aria-label="Drop item note" class="modal z-10">
-        <div class="backdrop pointer-events-auto"></div>
-        <form class="contents relative z-10" onsubmit={(event) => {
-            event.preventDefault();
-            confirmDropItem();
-        }}>
-            <label for="drop-note" class={field}>
-                Note
-                <input
-                    id="drop-note"
-                    type="text"
-                    class={input}
-                    bind:value={note}
-                />
-            </label>
-            <div class="actions">
-                <button type="button" class={secondary} onclick={() => itemIdToDrop = null}>Cancel</button>
-                <button type="submit" class={primary}>Drop</button>
-            </div>
-        </form>
-    </div>
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Drop item note"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+		<div class="fixed inset-0 bg-beaver-dark/60"></div>
+		<form
+			class="relative z-10 flex w-full max-w-md flex-col gap-4 rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+			onsubmit={(event) => {
+				event.preventDefault();
+				confirmDropItem();
+			}}
+		>
+			<label for="drop-note" class={field}>
+				Note
+				<input
+					id="drop-note"
+					type="text"
+					class={input}
+					bind:value={note}
+				/>
+			</label>
+			<div class="mt-2 flex justify-end gap-3">
+				<button type="button" class={secondary} onclick={() => (itemIdToDrop = null)}>
+					<span class={secondaryFront}>Cancel</span>
+				</button>
+				<button type="submit" class={primary}>
+					<span class={primaryFront}>Drop</span>
+				</button>
+			</div>
+		</form>
+	</div>
 {/if}

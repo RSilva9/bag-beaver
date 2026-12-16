@@ -40,6 +40,14 @@
 - Fixed another session bug: data is now properly restored after refreshing page. 
 - Added discard and drop features in player view.
 
+# 15/12/26
+- Changed "CAPACITY_UPDATED" to "PLAYER_UPDATED" to recieve the full PlayerSummary rather than the new capacity.
+    - This fixed the bag desync when transfering items after a new bag was created.
+
+# 16/12/26
+- Added css classes for most things (looks almost as cool as intended).
+- Changed "Go Back" button behaviour so it clears the game data.
+- Added functions to equip/unequip and holster/unholster items.
+
 ## TODO
-- Make other player's bag list update on player view after adding a bag.
 - Make feature to let players (and DM) edit item names and descriptions.

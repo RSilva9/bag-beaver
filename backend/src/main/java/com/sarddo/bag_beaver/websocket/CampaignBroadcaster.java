@@ -111,11 +111,10 @@ public class CampaignBroadcaster {
         });
     }
 
-    public void broadcastCapacity(String campaignCode, Long playerId, Double used, Double max) {
+    public void broadcastInventoryChange(String campaignCode, PlayerSummary player) {
         Map<String, Object> message = Map.of(
-                "type", "CAPACITY_UPDATED",
-                "playerId", playerId,
-                "availableCapacity", max - used
+                "type", "PLAYER_UPDATED",
+                "player", player
         );
         broadcastToCampaign(campaignCode, message);
     }
@@ -133,10 +132,7 @@ public class CampaignBroadcaster {
                 "player", updatedPlayer
         );
 
-        this.broadcastCapacity(campaignCode, playerId,
-                updatedPlayer.inventory().used(),
-                updatedPlayer.inventory().capacity()
-        );
+        this.broadcastInventoryChange(campaignCode, PlayerSummary.from(updatedPlayer));
 
         connections.forEach((session, conn) -> {
             if(conn.campaignCode().equals(campaignCode) && session.isOpen()) {

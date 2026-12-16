@@ -1,5 +1,36 @@
 @import 'tailwindcss';
+@theme {
+    --color-beaver-dark: #262626;
+    --color-beaver-darkYellow: #c29630;
+    --color-beaver-lightYellow: #EED4A2;
+    --color-beaver-green: #0B6E4F;
+    --color-beaver-darkGreen: #074A35;
+    --color-beaver-red: #CC3F0C;
+    --color-beaver-darkRed: #9A3009;
+}
+
 @plugin '@tailwindcss/typography';
+
+@layer base {
+    body {
+        @apply min-h-screen bg-beaver-lightYellow text-beaver-dark antialiased;
+        background-image:
+        repeating-linear-gradient(
+            90deg,
+            transparent 0px,
+            transparent 94px,
+            rgba(194, 150, 48, 0.08) 94px,
+            rgba(194, 150, 48, 0.08) 96px
+        ),
+        repeating-linear-gradient(
+            0deg,
+            rgba(194, 150, 48, 0.05) 0px,
+            rgba(194, 150, 48, 0.05) 2px,
+            transparent 2px,
+            transparent 28px
+        );
+    }
+}
 
 .backdrop {
     position: fixed;
@@ -42,7 +73,6 @@ h2 {
 
 p {
     text-align: center;
-    margin-top: 16px;
     border-radius: 6px;
 }
 
