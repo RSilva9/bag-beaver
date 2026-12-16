@@ -4,6 +4,12 @@ import adapter from '@sveltejs/adapter-static';
 const config = {
 	kit: {
 		adapter: adapter({ fallback: 'index.html' })
+	},
+	vitePlugin: {
+		compilerOptions: {
+			runes: ({ filename }) =>
+				filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+		}
 	}
 };
 

@@ -52,7 +52,4 @@
 - Added feature to edit an item's name and description (both for DM and player).
 - Added equip/holster indicator.
 - Added confirm button on discard.
-
-## TODO
-- Add tunnel thingy (ngrok?).
-- Add spanish translation.
+- Added i18n dictionary for spanish translation.

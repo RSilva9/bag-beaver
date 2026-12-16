@@ -1,6 +1,7 @@
 <script lang="ts">
     import { game, send } from '$lib/socket.svelte';
-    import { field, input, primary, primaryFront, secondary, secondaryFront } from '$lib/talwindstyles.js';
+    import { locale, t } from '$lib/i18n';
+    import { field, input, playerLabel, primary, primaryFront, secondary, secondaryFront } from '$lib/talwindstyles.js';
 
     let role: string | null = $state(null);
     let campaignCode = $state('');
@@ -34,36 +35,53 @@
         newCampaignName = '';
         newCampaignSecret = '';
     }
+
+    $effect(() => {
+		if (typeof document !== 'undefined') {
+			document.documentElement.lang = $locale;
+		}
+	});
 </script>
 
 <main class="mx-auto flex max-w-md flex-col gap-4 p-4 pt-8">
-    <h1 class="text-3xl font-bold tracking-tight">Bag Beaver</h1>
+    <div class="flex justify-end px-4 py-2">
+        <select
+            id="language-select"
+            class={input}
+            bind:value={$locale}
+        >
+            <option value="en">{t($locale, 'english')}</option>
+            <option value="es">{t($locale, 'spanish')}</option>
+        </select>
+    </div>
+
+    <h1 class="text-3xl font-bold tracking-tight">{t($locale, 'appName')}</h1>
 
     {#if role === null}
-        <p>How do you want to join?</p>
+        <p>{t($locale, 'joinPrompt')}</p>
         <div class="flex justify-center gap-2">
             <button class={primary} onclick={() => chooseRole('player')}>
                 <span class={primaryFront}>
-                    I'm a Player
+                    {t($locale, 'playerRole')}
                 </span>
             </button>
             <button class={secondary} onclick={() => chooseRole('dm')}>
                 <span class={secondaryFront}>
-                    I'm a DM
+                    {t($locale, 'dmRole')}
                 </span>
             </button>
         </div>
     {:else}
         <button class={secondary} onclick={() => (role = null)}>
             <span class={secondaryFront}>
-                Switch role
+                {t($locale, 'switchRole')}
             </span>
         </button>
 
         <label class={field}>
-            Campaign
+            {t($locale, 'campaignLabel')}
             <select class={input} bind:value={campaignCode}>
-                <option value="" disabled>Select a campaign</option>
+                <option value="" disabled>{t($locale, 'selectCampaign')}</option>
                 {#each game.campaigns as c (c.code)}
                     <option value={c.code}>{c.name}</option>
                 {/each}
@@ -73,39 +91,39 @@
         {#if game.campaigns.length === 0}
         <p class="text-sm text-stone-600">
             {role === 'dm'
-            ? 'No campaigns availiable. Reload or create a new campaign.'
-            : 'No campaigns availiable. Reload or ask the DM to create one.'}
+            ? t($locale, 'noCampaignsCreateOrReload')
+            : t($locale, 'noCampaignsAskDm')}
         </p>
     {/if}
 
     {#if role === 'player'}
         <label class={field}>
-            Character name
-            <input class={input} bind:value={playerName} placeholder="Same as in the campaign" />
+            {t($locale, 'characterName')}
+            <input class={input} bind:value={playerName} placeholder={t($locale, 'characterNamePlaceholder')} />
         </label>
         <button class={primary} onclick={joinAsPlayer} disabled={!campaignCode || !playerName}>
             <span class={primaryFront}>
-                Join Campaign
+                {t($locale, 'joinCampaign')}
             </span>
         </button>
     {:else}
         <label class={field}>
-            DM Super Secret Magic Password
+            {t($locale, 'dmPassword')}
             <input class={input} type="password" bind:value={dmSecret} />
         </label>
         <button class={primary} onclick={joinAsDM} disabled={!campaignCode || !dmSecret}>
             <span class={primaryFront}>
-                Join as DM
+                {t($locale, 'joinAsDm')}
             </span>
         </button>
     
-        <h2 class="pt-4 text-xl font-semibold">Create Campaign</h2>
+        <h2 class="pt-4 text-xl font-semibold">{t($locale, 'createCampaign')}</h2>
         <label class={field}>
-            Name
+            {t($locale, 'name')}
             <input class={input} bind:value={newCampaignName} />
         </label>
         <label class={field}>
-            DM Super Secret Magic Password
+            {t($locale, 'dmPassword')}
             <input class={input} type="password" bind:value={newCampaignSecret} />
         </label>
         <button
@@ -114,7 +132,7 @@
             disabled={!newCampaignName || !newCampaignSecret}
         >
             <span class={secondaryFront}>
-                Create Campaign
+                {t($locale, 'createCampaign')}
             </span>
 
         </button>

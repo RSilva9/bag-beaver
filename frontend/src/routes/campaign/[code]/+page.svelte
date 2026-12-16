@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
+	import { locale, t } from "$lib/i18n";
 	import { actionDanger, actionDangerFront, actionGreen, actionGreenFront, actionNeutral, actionNeutralFront, actionsGroup, field, input, inventoryTable, itemNameCell, mainContainer, metaCell, primary, primaryFront, secondary, secondaryFront, sectionDivider, sectionTitle, tableBody, tableCell, tableHead, tableHeaderCell, tableRow } from "$lib/talwindstyles";
 	import type { Item, PlayerSummary, Inventory as TInventory } from "$lib/types";
 	import { modals } from "svelte-modals";
@@ -153,7 +154,7 @@
 
 <main class={mainContainer}>
     {#if game.player}
-        <h2>Used Slots: {inventory?.used}/{inventory?.capacity}</h2>
+        <h2>{t($locale, 'usedSlots', { used: inventory?.used ?? 0, capacity: inventory?.capacity ?? 0 })}</h2>
         <table class={inventoryTable}>
         <colgroup>
             <col style="width: 20%" />
@@ -163,10 +164,10 @@
         </colgroup>
         <thead class={tableHead}>
             <tr>
-                <th class={tableHeaderCell}>Item</th>
-                <th class={tableHeaderCell}>Description</th>
-                <th class={tableHeaderCell}>Size</th>
-                <th class="{tableHeaderCell} text-end">Actions</th>
+                <th class={tableHeaderCell}>{t($locale, 'item')}</th>
+                <th class={tableHeaderCell}>{t($locale, 'description')}</th>
+                <th class={tableHeaderCell}>{t($locale, 'size')}</th>
+                <th class="{tableHeaderCell} text-end">{t($locale, 'actions')}</th>
             </tr>
         </thead>
         <tbody class={tableBody}>
@@ -178,25 +179,25 @@
                 <td class={tableCell}>
                 <div class={actionsGroup}>
                     <button class={actionDanger} onclick={() => handleDiscardItem(item)}>
-                        <span class={actionDangerFront}>Discard</span>
+                        <span class={actionDangerFront}>{t($locale, 'discard')}</span>
                     </button>
                         <button class={actionNeutral} onclick={() => handleTransferItem(item)}>
-                    <span class={actionNeutralFront}>Transfer</span>
+                    <span class={actionNeutralFront}>{t($locale, 'transfer')}</span>
                         </button>
                     <button class={actionNeutral} onclick={() => handleMoveItem(item)}>
-                        <span class={actionNeutralFront}>Move</span>
+                        <span class={actionNeutralFront}>{t($locale, 'move')}</span>
                     </button>
                     <button class={actionDanger} onclick={() => handleDropItem(item.id)}>
-                        <span class={actionDangerFront}>Drop</span>
+                        <span class={actionDangerFront}>{t($locale, 'drop')}</span>
                     </button>
                     <button class={isEquipped(item) ? actionGreen : actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "EQUIP")}>
-                        <span class={isEquipped(item) ? actionGreenFront : actionNeutralFront}>{isEquipped(item) ? "Unequip" : "Equip"}</span>
+                        <span class={isEquipped(item) ? actionGreenFront : actionNeutralFront}>{isEquipped(item) ? t($locale, 'unequip') : t($locale, 'equip')}</span>
                     </button>
                     <button class={isHolstered(item) ? actionGreen : actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "HOLSTER")}>
-                        <span class={isHolstered(item) ? actionGreenFront : actionNeutralFront}>{isHolstered(item) ? "Unholster" : "Holster"}</span>
+                        <span class={isHolstered(item) ? actionGreenFront : actionNeutralFront}>{isHolstered(item) ? t($locale, 'unholster') : t($locale, 'holster')}</span>
                     </button>
                     <button class={actionNeutral} onclick={() => handleEditItem(item)}>
-                        <span class={actionNeutralFront}>Edit</span>
+                        <span class={actionNeutralFront}>{t($locale, 'edit')}</span>
                     </button>
                 </div>
                 </td>
@@ -207,7 +208,7 @@
 
         <hr class={sectionDivider} />
 
-        <h2 class={sectionTitle}>Bags</h2>
+        <h2 class={sectionTitle}>{t($locale, 'bags')}</h2>
 
         <table class={inventoryTable}>
         <colgroup>
@@ -219,11 +220,11 @@
         </colgroup>
         <thead class={tableHead}>
             <tr>
-                <th class={tableHeaderCell}>Item</th>
+                <th class={tableHeaderCell}>{t($locale, 'item')}</th>
                 <!-- <th class={tableHeaderCell}>Description</th> -->
-                <th class={tableHeaderCell}>Size</th>
-                <th class={tableHeaderCell}>Capacity</th>
-                <th class="{tableHeaderCell} text-end">Actions</th>
+                <th class={tableHeaderCell}>{t($locale, 'size')}</th>
+                <th class={tableHeaderCell}>{t($locale, 'capacity')}</th>
+                <th class="{tableHeaderCell} text-end">{t($locale, 'actions')}</th>
             </tr>
         </thead>
         <tbody class={tableBody}>
@@ -236,16 +237,16 @@
                 <td class={tableCell}>
                     <div class={actionsGroup}>
                         <button class={actionDanger} onclick={() => handleDiscardItem(bag)}>
-                            <span class={actionDangerFront}>Discard</span>
+                            <span class={actionDangerFront}>{t($locale, 'discard')}</span>
                         </button>
                         <button class={actionNeutral} onclick={() => handleTransferItem(bag)}>
-                            <span class={actionNeutralFront}>Transfer</span>
+                            <span class={actionNeutralFront}>{t($locale, 'transfer')}</span>
                         </button>
                         <button class={actionGreen} onclick={() => handleOpenInventory(bag.id)}>
-                            <span class={actionGreenFront}>Open</span>
+                            <span class={actionGreenFront}>{t($locale, 'open')}</span>
                         </button>
                         <button class={actionDanger} onclick={() => handleDropItem(bag.id)}>
-                            <span class={actionDangerFront}>Drop</span>
+                            <span class={actionDangerFront}>{t($locale, 'drop')}</span>
                         </button>
                     </div>
                 </td>
@@ -260,7 +261,7 @@
     <div
 		role="dialog"
 		aria-modal="true"
-		aria-label="Move item"
+		aria-label={t($locale, 'moveItemDialogLabel')}
 		class="fixed inset-0 z-20 flex items-center justify-center p-4"
 	>
         <div class="fixed inset-0 bg-beaver-dark/60"></div>
@@ -273,7 +274,7 @@
             confirmMoveItem();
         }}>
             <label class={field}>
-                Destination
+                {t($locale, 'destination')}
                 <select class={input} bind:value={destinationInventoryId}>
                     {#each bags?.filter(b => b.bag?.id !== inventory?.id && enoughSpace(b.bag?.capacity! - b.bag?.used!)) as bag}
                         <option value={bag?.bag?.id}>
@@ -284,10 +285,10 @@
 			</label>
             <div class="mt-2 flex justify-end gap-3">
                 <button type="button" class={secondary} onclick={() => itemToMove = null}>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
                 <button type="submit" class={primary}>
-					<span class={primaryFront}>Move</span>
+					<span class={primaryFront}>{t($locale, 'move')}</span>
 				</button>
             </div>
         </form>
@@ -299,7 +300,7 @@
     <div
 		role="dialog"
 		aria-modal="true"
-		aria-label="Transfer item"
+		aria-label={t($locale, 'transferItemDialogLabel')}
 		class="fixed inset-0 z-20 flex items-center justify-center p-4"
 	>
         <div class="fixed inset-0 bg-beaver-dark/60"></div>
@@ -312,7 +313,7 @@
             confirmTransferItem();
         }}>
             <label class={field}>
-                Player
+                {t($locale, 'player')}
                 <select class={input} bind:value={destinationPlayer}>
                     {#each game.party?.filter(p => p.id !== game.player?.id) as play}
                         {#if playerHasEnoughSpace(play)}
@@ -325,11 +326,11 @@
             </label>
             {#if destinationPlayer}
                 <label class={field}>
-                Inventory
+                {t($locale, 'inventory')}
                     <select class={input} bind:value={destinationInventoryId}>
                         {#if enoughSpace(destinationPlayer.availableCapacity)}
                             <option value={destinationPlayer.inventoryId}>
-                                Main Inventory
+                                {t($locale, 'mainInventory')}
                             </option>
                         {/if}
                         {#each destinationPlayer.bags.filter(b => enoughSpace(b.availableCapacity)) as bag}
@@ -344,10 +345,10 @@
             {/if}
             <div class="mt-2 flex justify-end gap-3">
                 <button type="button" class={secondary} onclick={() => (itemToTransfer = null)}>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
                 <button type="submit" class={primary}>
-					<span class={primaryFront}>Transfer</span>
+					<span class={primaryFront}>{t($locale, 'transfer')}</span>
 				</button>
             </div>
         </form>
@@ -358,7 +359,7 @@
     <div
 		role="dialog"
 		aria-modal="true"
-		aria-label="Drop item note"
+		aria-label={t($locale, 'dropItemNoteDialogLabel')}
 		class="fixed inset-0 z-20 flex items-center justify-center p-4"
 	>
 		<div class="fixed inset-0 bg-beaver-dark/60"></div>
@@ -370,7 +371,7 @@
 			}}
 		>
 			<label for="drop-note" class={field}>
-				Note
+				{t($locale, 'note')}
 				<input
 					id="drop-note"
 					type="text"
@@ -380,10 +381,10 @@
 			</label>
 			<div class="mt-2 flex justify-end gap-3">
 				<button type="button" class={secondary} onclick={() => (itemIdToDrop = null)}>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
 				<button type="submit" class={primary}>
-					<span class={primaryFront}>Drop</span>
+					<span class={primaryFront}>{t($locale, 'drop')}</span>
 				</button>
 			</div>
 		</form>
@@ -394,7 +395,7 @@
     <div
 		role="dialog"
 		aria-modal="true"
-		aria-label="Drop item note"
+		aria-label={t($locale, 'dropItemNoteDialogLabel')}
 		class="fixed inset-0 z-20 flex items-center justify-center p-4"
 	>
 		<div class="fixed inset-0 bg-beaver-dark/60"></div>
@@ -406,7 +407,7 @@
 			}}
 		>
 			<label for="new-name" class={field}>
-				Name
+				{t($locale, 'name')}
 				<input
 					id="new-name"
 					type="text"
@@ -416,7 +417,7 @@
 				/>
 			</label>
 			<label for="new-description" class={field}>
-				Description
+				{t($locale, 'description')}
 				<input
 					id="new-description"
 					type="text"
@@ -427,10 +428,10 @@
 			</label>
 			<div class="mt-2 flex justify-end gap-3">
 				<button class={actionGreen} type="submit">
-                    <span class={actionGreenFront}>Save</span>
+                    <span class={actionGreenFront}>{t($locale, 'save')}</span>
                 </button>
                 <button class={actionDanger} onclick={cancelEdit}>
-                    <span class={actionDangerFront}>Cancel</span>
+                    <span class={actionDangerFront}>{t($locale, 'cancel')}</span>
                 </button>
 			</div>
 		</form>
@@ -441,7 +442,7 @@
     <div
 		role="dialog"
 		aria-modal="true"
-		aria-label="Discard item confirmation"
+		aria-label={t($locale, 'discardConfirmationDialogLabel')}
 		class="fixed inset-0 z-20 flex items-center justify-center p-4"
 	>
 		<div class="fixed inset-0 bg-beaver-dark/60"></div>
@@ -452,13 +453,13 @@
 				confirmDiscard();
 			}}
 		>
-            <h2>Are you sure you want to discard {discardedItem.name}?</h2>
+            <h2>{t($locale, 'discardConfirmation', { itemName: discardedItem.name })}</h2>
 			<div class="mt-2 flex justify-end gap-3">
 				<button type="button" class={secondary} onclick={() => (discardedItem = null)}>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
 				<button type="submit" class={primary}>
-					<span class={primaryFront}>Discard</span>
+					<span class={primaryFront}>{t($locale, 'discard')}</span>
 				</button>
 			</div>
 		</form>

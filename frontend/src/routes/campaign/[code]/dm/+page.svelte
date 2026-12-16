@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
+	import { locale, t } from "$lib/i18n";
 	import {actionDanger, actionDangerFront, actionGreen, actionGreenFront, actionNeutral, actionNeutralFront, 
 		actionsGroup, field, input, mainContainer, navbar, primary, primaryFront,
 		secondary, secondaryFront, sectionTitle } from "$lib/talwindstyles";
@@ -88,14 +89,14 @@
 	</div>
 
 	<div class="flex w-full flex-col gap-3 rounded-none border-2 border-beaver-darkYellow bg-beaver-lightYellow p-5">
-		<h2 class={sectionTitle}>Players</h2>
+		<h2 class={sectionTitle}>{t($locale, 'players')}</h2>
 		<div class="flex flex-col divide-y divide-beaver-darkYellow/40">
 			{#each players as player}
 				<div class="flex flex-wrap items-center justify-between gap-3 py-3 transition-colors hover:bg-beaver-darkYellow/15">
 					<div class="flex flex-wrap items-center gap-5">
 						<p class="font-bold text-beaver-dark">{player.name}</p>
 						<p class="text-sm font-semibold text-beaver-darkGreen">
-							Used Slots: {player.inventory.used ?? 0}/{player.inventory.capacity}
+							{t($locale, 'usedSlots', { used: player.inventory.used ?? 0, capacity: player.inventory.capacity })}
 						</p>
 					</div>
 					<div class={actionsGroup}>
@@ -103,11 +104,11 @@
 							class={actionGreen}
 							onclick={() => handleOpenPlayerInventory(player.id, player.inventory.id)}
 						>
-							<span class={actionGreenFront}>View Inventory</span>
+							<span class={actionGreenFront}>{t($locale, 'viewInventory')}</span>
 						</button>
-						<button class={actionNeutral}>
-							<span class={actionNeutralFront}>View Character Sheet</span>
-						</button>
+						<!-- <button class={actionNeutral}>
+							<span class={actionNeutralFront}>{t($locale, 'viewCharacterSheet')}</span>
+						</button> -->
 					</div>
 				</div>
 			{/each}
@@ -115,24 +116,24 @@
 	</div>
 
 	<div class="flex w-full flex-col gap-3 rounded-none border-2 border-beaver-darkYellow bg-beaver-lightYellow p-5">
-		<h2 class={sectionTitle}>Free Items</h2>
+		<h2 class={sectionTitle}>{t($locale, 'freeItems')}</h2>
 		<div class="flex flex-col divide-y divide-beaver-darkYellow/40">
 			{#each freeItems as item}
 				<div class="flex flex-wrap items-center justify-between gap-3 py-3 transition-colors hover:bg-beaver-darkYellow/15">
 					<div class="flex flex-wrap items-center gap-5 text-sm">
 						<p class="font-bold text-beaver-dark">{item.item.name}</p>
 						<p class="text-beaver-dark">{item.item.description}</p>
-						<p class="font-semibold text-beaver-darkGreen">Size: {item.item.size}</p>
+						<p class="font-semibold text-beaver-darkGreen">{t($locale, 'sizeWithValue', { size: item.item.size })}</p>
 						{#if item.note}
 							<p class="italic text-beaver-dark/80">{item.note}</p>
 						{/if}
 					</div>
 					<div class="flex gap-2">
 						<button class={actionGreen} onclick={() => handlePickUpItem(item.item)}>
-							<span class={actionGreenFront}>Give</span>
+							<span class={actionGreenFront}>{t($locale, 'give')}</span>
 						</button>
 						<button class={actionDanger} onclick={() => handleDiscardItem(item.item.id)}>
-							<span class={actionDangerFront}>Discard</span>
+							<span class={actionDangerFront}>{t($locale, 'discard')}</span>
 						</button>
 					</div>
 				</div>
@@ -145,7 +146,7 @@
 	<div
 		role="dialog"
 		aria-modal="true"
-		aria-label="Drop item note"
+		aria-label={t($locale, 'dropItemNoteDialogLabel')}
 		class="fixed inset-0 z-10 flex items-center justify-center p-4"
 	>
 		<div class="pointer-events-auto fixed inset-0 bg-beaver-dark/60"></div>
@@ -156,10 +157,10 @@
 				confirmPickup();
 			}}
 		>
-			<h3 class={sectionTitle}>Give {itemToGive.name}</h3>
+			<h3 class={sectionTitle}>{t($locale, 'giveItem', { itemName: itemToGive.name })}</h3>
 
 			<label class={field}>
-				Player
+				{t($locale, 'player')}
 				<select class={input} bind:value={freeItemReceiver}>
 					{#each players as player}
 						{#if playerHasEnoughSpace(player, itemToGive)}
@@ -172,7 +173,7 @@
 			</label>
 
 			<label class={field}>
-				Inventory
+				{t($locale, 'inventory')}
 				<select class={input} bind:value={receiverInventoryId}>
 					{#each receiverInventories ?? [] as inventory}
 						<option value={inventory.id}>
@@ -191,10 +192,10 @@
 						freeItemReceiver = null;
 					}}
 				>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
 				<button type="submit" class={primary}>
-					<span class={primaryFront}>Give</span>
+					<span class={primaryFront}>{t($locale, 'give')}</span>
 				</button>
 			</div>
 		</form>

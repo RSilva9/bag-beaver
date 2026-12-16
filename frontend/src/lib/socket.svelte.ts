@@ -1,4 +1,6 @@
 import { goto } from "$app/navigation";
+import { get } from "svelte/store";
+import { locale, t } from "./i18n";
 import { type GameData, type CampaignSummary, type DMData, type Player, type PlayerSummary } from "./types";
 
 export const game = $state<GameData>({
@@ -13,7 +15,6 @@ export const game = $state<GameData>({
 
 let ws: WebSocket | null = null;
 let retry = 0;
-const port: string = '8080';
 let token: string | null = null;
 
 function loadToken() {
@@ -24,7 +25,7 @@ export function connect() {
     if(ws) return;
 
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${protocol}://${location.hostname}:${port}/ws`);
+    ws = new WebSocket(`${protocol}://${location.host}/ws`);
     
     ws.onopen = () => {
         game.connected = true;
@@ -52,7 +53,7 @@ export function connect() {
 
 export function send(type: any, fields = {}) {
     if(ws?.readyState !== WebSocket.OPEN) {
-        game.error = 'Not connected to server.';
+        game.error = t(get(locale), 'notConnectedToServer');
         return;
     }
     

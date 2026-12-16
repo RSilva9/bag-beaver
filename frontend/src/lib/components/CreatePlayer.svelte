@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { game, send } from "$lib/socket.svelte";
+	import { locale, t } from "$lib/i18n";
 	import { field, input, primary, primaryFront, secondary, secondaryFront } from "$lib/talwindstyles";
     
     const {
@@ -45,12 +46,12 @@
 			}}
 		>
 			<h1 class="text-center text-2xl font-extrabold tracking-wide text-beaver-dark">
-				Create Player
+				{t($locale, 'createPlayer')}
 			</h1>
 
 			<div class="flex flex-col gap-3">
 				<label for="name" class={field}>
-					Player Name
+					{t($locale, 'playerName')}
 					<input
 						id="name"
 						type="text"
@@ -61,7 +62,7 @@
 				</label>
 
 				<label for="capacity" class={field}>
-					Inventory Capacity
+					{t($locale, 'inventoryCapacity')}
 					<input
 						id="capacity"
 						type="number"
@@ -75,10 +76,10 @@
 
 			<div class="mt-2 flex justify-end gap-3">
 				<button type="button" class={secondary} onclick={close}>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
 				<button type="submit" class={primary}>
-					<span class={primaryFront}>Create</span>
+					<span class={primaryFront}>{t($locale, 'create')}</span>
 				</button>
 			</div>
 		</form>

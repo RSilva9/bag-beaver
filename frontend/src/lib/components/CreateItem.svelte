@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { game, send } from "$lib/socket.svelte";
+	import { locale, t } from "$lib/i18n";
 	import { type Inventory, type Player } from "$lib/types";
     import {field, input, primary, primaryFront, secondary, secondaryFront, 
         sectionTitle, checkboxClass, checkboxLabelClass} from "$lib/talwindstyles";
@@ -74,12 +75,12 @@
 			}}
 		>
 			<h1 class="text-center text-2xl font-extrabold tracking-wide text-beaver-dark">
-				Create Item
+				{t($locale, 'createItem')}
 			</h1>
 
 			<div class="flex flex-col gap-3">
 				<label for="name" class={field}>
-					Item Name
+					{t($locale, 'itemName')}
 					<input
 						id="name"
 						type="text"
@@ -90,7 +91,7 @@
 				</label>
 
 				<label for="description" class={field}>
-					Item Description
+					{t($locale, 'itemDescription')}
 					<input
 						id="description"
 						type="text"
@@ -101,7 +102,7 @@
 				</label>
 
 				<label for="size" class={field}>
-					Item Size
+					{t($locale, 'itemSize')}
 					<input
 						id="size"
 						type="number"
@@ -122,7 +123,7 @@
 							bind:checked={isBag}
 							onchange={() => (bagCapacity = 0)}
 						/>
-						Is bag
+						{t($locale, 'isBag')}
 					</label>
 
 					<label for="give" class={checkboxLabelClass}>
@@ -134,13 +135,13 @@
 							bind:checked={giveToPlayer}
 							onchange={() => (selectedPlayer = null)}
 						/>
-						Give to player
+						{t($locale, 'giveToPlayer')}
 					</label>
 				</div>
 
 				{#if isBag}
 					<label for="bagCapacity" class={field}>
-						Bag capacity
+						{t($locale, 'bagCapacity')}
 						<input
 							id="bagCapacity"
 							type="number"
@@ -154,7 +155,7 @@
 
 				{#if giveToPlayer}
 					<label for="player" class={field}>
-						Give to player
+					{t($locale, 'giveToPlayer')}
 						<select id="player" bind:value={selectedPlayer} class={input}>
 							{#each filteredPlayers as player}
 								<option value={player}>
@@ -166,10 +167,10 @@
 
 					{#if selectedPlayer}
 						<label for="inventory" class={field}>
-							<span class={sectionTitle}>Destination Inventory</span>
+							<span class={sectionTitle}>{t($locale, 'destinationInventory')}</span>
 							<select id="inventory" bind:value={selectedInventory} class={input}>
 								<option value={selectedPlayer.inventory}>
-									Main Inventory
+									{t($locale, 'mainInventory')}
 								</option>
 								{#each bags as bag}
 									<option value={bag.bag}>
@@ -184,10 +185,10 @@
 
 			<div class="mt-2 flex justify-end gap-3">
 				<button type="button" class={secondary} onclick={close}>
-					<span class={secondaryFront}>Cancel</span>
+					<span class={secondaryFront}>{t($locale, 'cancel')}</span>
 				</button>
 				<button type="submit" class={primary}>
-					<span class={primaryFront}>Create</span>
+					<span class={primaryFront}>{t($locale, 'create')}</span>
 				</button>
 			</div>
 		</form>
