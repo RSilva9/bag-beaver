@@ -48,6 +48,11 @@
 - Added css classes for most things (looks almost as cool as intended).
 - Changed "Go Back" button behaviour so it clears the game data.
 - Added functions to equip/unequip and holster/unholster items.
+- Added button to discard FreeItems.
+- Added feature to edit an item's name and description (both for DM and player).
+- Added equip/holster indicator.
+- Added confirm button on discard.
 
 ## TODO
-- Make feature to let players (and DM) edit item names and descriptions.
+- Add tunnel thingy (ngrok?).
+- Add spanish translation.

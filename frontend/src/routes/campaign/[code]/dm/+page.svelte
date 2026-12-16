@@ -1,10 +1,7 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
-	import CreateItem from "$lib/components/CreateItem.svelte";
-	import CreatePlayer from "$lib/components/CreatePlayer.svelte";
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
-	import {actionGreen, actionGreenFront, actionNeutral, actionNeutralFront, 
+	import {actionDanger, actionDangerFront, actionGreen, actionGreenFront, actionNeutral, actionNeutralFront, 
 		actionsGroup, field, input, mainContainer, navbar, primary, primaryFront,
 		secondary, secondaryFront, sectionTitle } from "$lib/talwindstyles";
 	import type { Item, Player, Inventory as TInventory } from "$lib/types";
@@ -16,6 +13,14 @@
 	let receiverInventories = $state<TInventory[] | null>(null);
 	let receiverInventoryId = $state<number | null>(null);
 	let itemToGive = $state<Item | null>(null);
+
+	function handleDiscardItem(itemId: number) {
+        send('DISCARD_ITEM', {
+            campaignCode: game.campaignCode,
+            itemId,
+			ownerId: -1
+        });
+    }
 
 	function handleOpenPlayerInventory(playerId: number, inventoryId: number) {
 		modals.open(Inventory, { ownerId: playerId, inventoryId, isBag: false });
@@ -122,9 +127,14 @@
 							<p class="italic text-beaver-dark/80">{item.note}</p>
 						{/if}
 					</div>
-					<button class={actionGreen} onclick={() => handlePickUpItem(item.item)}>
-						<span class={actionGreenFront}>Give</span>
-					</button>
+					<div class="flex gap-2">
+						<button class={actionGreen} onclick={() => handlePickUpItem(item.item)}>
+							<span class={actionGreenFront}>Give</span>
+						</button>
+						<button class={actionDanger} onclick={() => handleDiscardItem(item.item.id)}>
+							<span class={actionDangerFront}>Discard</span>
+						</button>
+					</div>
 				</div>
 			{/each}
 		</div>

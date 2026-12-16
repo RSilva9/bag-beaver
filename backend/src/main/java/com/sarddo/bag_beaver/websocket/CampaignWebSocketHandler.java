@@ -18,10 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.security.SecureRandom;
-import java.util.Base64;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
@@ -172,25 +169,26 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
 
                     handleChangeItemSize(campaignCode, itemId, itemSize);
                 }
-                case "CHANGE_ITEM_NAME" -> {
+                case "CHANGE_ITEM_INFO" -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long itemId = root.get("itemId").asLong();
                     String itemName = root.get("itemName").asString();
-
-                    handleChangeItemName(campaignCode, itemId, itemName);
-                }
-                case "CHANGE_ITEM_DESCRIPTION" -> {
-                    String campaignCode = root.get("campaignCode").asString();
-                    Long itemId = root.get("itemId").asLong();
                     String itemDescription = root.get("itemDescription").asString();
 
-                    handleChangeItemDescription(campaignCode, itemId, itemDescription);
+                    if(!Objects.equals(itemName, "")) {
+                        handleChangeItemName(campaignCode, itemId, itemName);
+                    }
+
+                    if(!Objects.equals(itemDescription, "")) {
+                        handleChangeItemDescription(campaignCode, itemId, itemDescription);
+                    }
                 }
                 case "DISCARD_ITEM" -> {
                     String campaignCode = root.get("campaignCode").asString();
                     Long itemId = root.get("itemId").asLong();
+                    Long ownerId = root.get("ownerId").asLong();
 
-                    handleDiscardItem(campaignCode, itemId);
+                    handleDiscardItem(campaignCode, itemId, ownerId);
                 }
                 case "CHANGE_INVENTORY_CAPACITY" -> {
                     String campaignCode = root.get("campaignCode").asString();
@@ -430,9 +428,9 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
                                   Double size, Double bagCapacity, Long inventoryId) {
         campaignService.createItem(campaignCode, name, description, size, bagCapacity, inventoryId);
 
-        Player owner = campaignService.getInventoryOwner(inventoryId);
 
-        if (owner != null) {
+        if (inventoryId != null) {
+            Player owner = campaignService.getInventoryOwner(inventoryId);
             broadcaster.notifyInventoryChange(campaignCode, owner.getId(), this.playerService);
         } else {
             broadcaster.notifyFreeItemsChange(campaignCode, this.campaignService);
@@ -473,10 +471,14 @@ public class CampaignWebSocketHandler extends TextWebSocketHandler {
     }
 
     // Inventory Handlers
-    private void handleDiscardItem(String campaignCode, Long itemId) {
-        Player itemOwner = campaignService.getItemOwner(itemId);
-        inventoryService.discardItem(itemId, itemOwner.getInventory().getId());
-        broadcaster.notifyInventoryChange(campaignCode, itemOwner.getId(), this.playerService);
+    private void handleDiscardItem(String campaignCode, Long itemId, Long ownerId) {
+        itemService.deleteItem(itemId);
+
+        if(ownerId != -1) {
+            broadcaster.notifyInventoryChange(campaignCode, ownerId, this.playerService);
+        } else {
+            broadcaster.notifyFreeItemsChange(campaignCode, campaignService);
+        }
     }
 
     private void handleChangeInventoryCapacity(String campaignCode, Long inventoryId, Double capacity) {

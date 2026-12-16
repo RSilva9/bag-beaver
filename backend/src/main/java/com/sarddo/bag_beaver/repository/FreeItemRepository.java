@@ -8,4 +8,5 @@ import java.util.Optional;
 
 public interface FreeItemRepository extends JpaRepository<FreeItem, Long> {
     Optional<FreeItem> findByCampaign_CodeAndItem_Id(String campaignCode, Long itemId);
+    Optional<FreeItem> findByItem_Id(Long itemId);
 }

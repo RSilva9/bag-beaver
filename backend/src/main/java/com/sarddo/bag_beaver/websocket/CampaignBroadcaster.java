@@ -153,6 +153,11 @@ public class CampaignBroadcaster {
         );
 
         Optional<WebSocketSession> dmSession = findDmSession(campaignCode);
+
+        System.out.println("HOLA");
+        System.out.println(DMPayload);
+        System.out.println(dmSession);
+
         dmSession.ifPresent(session -> sendJson(session, DMPayload));
     }
 

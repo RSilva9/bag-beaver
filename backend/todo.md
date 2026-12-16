@@ -44,6 +44,10 @@
 ## 13/12/26
 - Added dmSecret to dm resume payload, added campaignCode to player resume payload.
 
-## 15/12/26 - 16/12/26 (AM)
+## 15/12/26
 - Changed broadcastCapacity to broadcastInventoryChange to send the player rather than their capacity.
-- Added changeItemEquipStatus function to manage equipped and holstered items. 
+
+## 16/12/26
+- Added changeItemEquipStatus function to manage equipped and holstered items.
+- Moved discardItem function into itemService to enable freeItem discarding.
+- Fixed item name and description not changing (missing Transactional annotation).

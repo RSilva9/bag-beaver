@@ -42,16 +42,6 @@ public class InventoryService {
     }
 
     @Transactional
-    public void discardItem(Long itemId, Long inventoryId) {
-        Item item = itemRepository.findById(itemId)
-                .orElseThrow(() -> new EntityNotFoundException("Item not found."));
-        Inventory inventory = inventoryRepository.findById(inventoryId)
-                .orElseThrow(() -> new EntityNotFoundException("Inventory not found."));
-        inventory.removeItem(item);
-        itemRepository.delete(item);
-    }
-
-    @Transactional
     public void transferItem(Long giverId, Long getterId, Long itemId) {
         Inventory giver = inventoryRepository.findById(giverId)
                 .orElseThrow(() -> new EntityNotFoundException("Giver inventory not found"));

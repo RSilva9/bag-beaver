@@ -99,6 +99,7 @@ export function handle(msg: any) {
             break;
 
         case 'FREE_ITEMS_UPDATED':
+            console.log(msg)
             if(game.dmData) {
                 game.dmData.freeItems = msg.freeItems;
             }

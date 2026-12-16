@@ -48,6 +48,7 @@
         itemDescription = '';
         itemSize = 0;
         selectedPlayer = null;
+		selectedInventory = null;
 
         close();
     }

@@ -65,15 +65,55 @@
 	let itemToTransfer = $state<Item | null>(null);
 	let destinationPlayer = $state<PlayerSummary | null>(null);
 	let destinationInventoryId = $state<number | null>(null);
+	let newName = $state<string>("");
+    let newDescription = $state<string>("");
+    let editedItem = $state<Item | null>(null);
+    let discardedItem = $state<Item | null>(null);
 
-	$effect(()=> console.log(isBag))
+	function isEquipped(item: Item): boolean {
+        return item.realSize > item.size && item.size === 0;
+    }
 
-	function handleDiscardItem(itemId: number) {
-		send("DISCARD_ITEM", {
-			campaignCode: game.campaignCode,
-			itemId
-		});
-	}
+    function isHolstered(item: Item): boolean {
+        return item.realSize > item.size && item.size === 1;
+    }
+
+	function handleEditItem(item: Item) {
+        editedItem = item;
+    }
+
+    function confirmEdit() {
+        send("CHANGE_ITEM_INFO", {
+            campaignCode: game.campaignCode,
+            itemId: editedItem?.id,
+            itemName: newName,
+            itemDescription: newDescription
+        });
+
+        editedItem = null;
+        newName = "";
+        newDescription = "";
+    }
+
+    function cancelEdit() {
+        editedItem = null;
+        newName = "";
+        newDescription = "";
+    }
+
+	function handleDiscardItem(item: Item) {
+        discardedItem = item;
+    }
+
+    function confirmDiscard() {
+        send('DISCARD_ITEM', {
+            campaignCode: game.campaignCode,
+            itemId: discardedItem?.id,
+            ownerId: player?.id
+        });
+
+        discardedItem = null;
+    }
 
 	function handleTransferItem(item: Item) {
 		itemToTransfer = item;
@@ -132,20 +172,17 @@
 	}
 
 	function handleChangeItemEquipStatus(item: Item, status: string) {
-        let isHolstered = item.realSize > item.size && item.size === 1.0;
-        let isEquipped = item.realSize > item.size && item.size === 0.0;
-    
         if(status === "EQUIP") {
             send("CHANGE_ITEM_EQUIP_STATUS", {
                 campaignCode: game.campaignCode,
                 itemId: item.id,
-                status: isEquipped ? "UNEQUIPPED" : "EQUIPPED"
+                status: isEquipped(item) ? "UNEQUIPPED" : "EQUIPPED"
             })
         } else {
             send("CHANGE_ITEM_EQUIP_STATUS", {
                 campaignCode: game.campaignCode,
                 itemId: item.id,
-                status: isHolstered ? "UNEQUIPPED" : "HOLSTERED"
+                status: isHolstered(item) ? "UNEQUIPPED" : "HOLSTERED"
             })
         }
     }
@@ -180,7 +217,7 @@
 
 			<hr class={sectionDivider} />
 
-			<h2 class={sectionTitle}>{inventory?.name}</h2>
+			<h2 class={sectionTitle}>{inventory?.name} - {inventory?.used}/{inventory?.capacity}</h2>
 
 			<table class={inventoryTable}>
 				<colgroup>
@@ -205,7 +242,7 @@
 							<td class={metaCell}>{item.size}</td>
 							<td class={tableCell}>
 								<div class={actionsGroup}>
-									<button class={actionDanger} onclick={() => handleDiscardItem(item.id)}>
+									<button class={actionDanger} onclick={() => handleDiscardItem(item)}>
 										<span class={actionDangerFront}>Discard</span>
 									</button>
 									<button class={actionNeutral} onclick={() => handleTransferItem(item)}>
@@ -218,13 +255,22 @@
 										<span class={actionDangerFront}>Drop</span>
 									</button>
 									{#if !isBag}
-										<button class={actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "EQUIP")}>
-											<span class={actionNeutralFront}>Equip/Unequip</span>
+										<button class={isEquipped(item) ? actionGreen : actionNeutral} 
+											onclick={() => handleChangeItemEquipStatus(item, "EQUIP")}>
+											<span class={isEquipped(item) ? actionGreenFront : actionNeutralFront}>
+												{isEquipped(item) ? "Unequip" : "Equip"}
+											</span>
 										</button>
-										<button class={actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "HOLSTER")}>
-											<span class={actionNeutralFront}>Holster/Unholster</span>
+										<button class={isHolstered(item) ? actionGreen : actionNeutral} 
+										onclick={() => handleChangeItemEquipStatus(item, "HOLSTER")}>
+											<span class={isHolstered(item) ? actionGreenFront : actionNeutralFront}>
+												{isHolstered(item) ? "Unholster" : "Holster"}
+											</span>
 										</button>
 									{/if}
+									<button class={actionNeutral} onclick={() => handleEditItem(item)}>
+										<span class={actionNeutralFront}>Edit</span>
+									</button>
 								</div>
 							</td>
 						</tr>
@@ -240,15 +286,15 @@
 				<table class={inventoryTable}>
 					<colgroup>
 						<col style="width: 30%" />
-						<col style="width: 30%" />
-						<col style="width: 5%" />
-						<col style="width: 5%" />
-						<col style="width: 30%" />
+						<!-- <col style="width: 30%" /> -->
+						<col style="width: 10%" />
+						<col style="width: 10%" />
+						<col style="width: 50%" />
 					</colgroup>
 					<thead class={tableHead}>
 						<tr>
 							<th class={tableHeaderCell}>Item</th>
-							<th class={tableHeaderCell}>Description</th>
+							<!-- <th class={tableHeaderCell}>Description</th> -->
 							<th class={tableHeaderCell}>Size</th>
 							<th class={tableHeaderCell}>Capacity</th>
 							<th class="{tableHeaderCell} text-end">Actions</th>
@@ -258,12 +304,12 @@
 						{#each bags as bag}
 							<tr class={tableRow}>
 								<td class={itemNameCell}>{bag.name}</td>
-								<td class={tableCell}>{bag.description}</td>
+								<!-- <td class={tableCell}>{bag.description}</td> -->
 								<td class={metaCell}>{bag.size}</td>
 								<td class={metaCell}>{bag.bag?.used}/{bag.bag?.capacity}</td>
 								<td class={tableCell}>
 									<div class={actionsGroup}>
-										<button class={actionDanger} onclick={() => handleDiscardItem(bag.id)}>
+										<button class={actionDanger} onclick={() => handleDiscardItem(bag)}>
 											<span class={actionDangerFront}>Discard</span>
 										</button>
 										<button class={actionNeutral} onclick={() => handleTransferItem(bag)}>
@@ -437,6 +483,82 @@
 				</button>
 				<button type="submit" class={primary}>
 					<span class={primaryFront}>Transfer</span>
+				</button>
+			</div>
+		</form>
+	</div>
+{/if}
+
+{#if editedItem}
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Drop item note"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+		<div class="fixed inset-0 bg-beaver-dark/60"></div>
+        <form
+			class="relative z-10 flex w-full max-w-md flex-col gap-4 rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+			onsubmit={(event) => {
+				event.preventDefault();
+				confirmEdit();
+			}}
+		>
+			<label for="new-name" class={field}>
+				Name
+				<input
+					id="new-name"
+					type="text"
+					class={input}
+					bind:value={newName}
+                    placeholder={editedItem.name}
+				/>
+			</label>
+			<label for="new-description" class={field}>
+				Description
+				<input
+					id="new-description"
+					type="text"
+					class={input}
+					bind:value={newDescription}
+                    placeholder={editedItem.description}
+				/>
+			</label>
+			<div class="mt-2 flex justify-end gap-3">
+				<button class={actionGreen} type="submit">
+                    <span class={actionGreenFront}>Save</span>
+                </button>
+                <button class={actionDanger} onclick={cancelEdit}>
+                    <span class={actionDangerFront}>Cancel</span>
+                </button>
+			</div>
+		</form>
+    </div>
+{/if}
+
+
+{#if discardedItem !== null}
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Discard item confirmation"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+		<div class="fixed inset-0 bg-beaver-dark/60"></div>
+		<form
+			class="relative z-10 flex w-full max-w-md flex-col gap-4 rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+			onsubmit={(event) => {
+				event.preventDefault();
+				confirmDiscard();
+			}}
+		>
+            <h2>Are you sure you want to discard {discardedItem.name}?</h2>
+			<div class="mt-2 flex justify-end gap-3">
+				<button type="button" class={secondary} onclick={() => (discardedItem = null)}>
+					<span class={secondaryFront}>Cancel</span>
+				</button>
+				<button type="submit" class={primary}>
+					<span class={primaryFront}>Discard</span>
 				</button>
 			</div>
 		</form>

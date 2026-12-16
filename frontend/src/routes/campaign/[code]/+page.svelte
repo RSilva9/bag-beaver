@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import Inventory from "$lib/components/Inventory.svelte";
 	import { game, send } from "$lib/socket.svelte";
 	import { actionDanger, actionDangerFront, actionGreen, actionGreenFront, actionNeutral, actionNeutralFront, actionsGroup, field, input, inventoryTable, itemNameCell, mainContainer, metaCell, primary, primaryFront, secondary, secondaryFront, sectionDivider, sectionTitle, tableBody, tableCell, tableHead, tableHeaderCell, tableRow } from "$lib/talwindstyles";
-	import type { Item, Player, PlayerSummary, Inventory as TInventory } from "$lib/types";
+	import type { Item, PlayerSummary, Inventory as TInventory } from "$lib/types";
 	import { modals } from "svelte-modals";
 
     let inventory = $derived<TInventory | null>(game.player?.inventory ?? null)
@@ -15,9 +14,44 @@
     let itemToTransfer = $state<Item | null>(null);
     let itemIdToDrop = $state<number | null>(null);
     let note = $state<string>("");
+    let newName = $state<string>("");
+    let newDescription = $state<string>("");
+    let editedItem = $state<Item | null>(null);
+    let discardedItem = $state<Item | null>(null);
+
+    function isEquipped(item: Item): boolean {
+        return item.realSize > item.size && item.size === 0;
+    }
+
+    function isHolstered(item: Item): boolean {
+        return item.realSize > item.size && item.size === 1;
+    }
 
     function handleOpenInventory(inventoryId: number) {
         modals.open(Inventory, { ownerId: game.player?.id, inventoryId, isBag: true })
+    }
+
+    function handleEditItem(item: Item) {
+        editedItem = item;
+    }
+
+    function confirmEdit() {
+        send("CHANGE_ITEM_INFO", {
+            campaignCode: game.campaignCode,
+            itemId: editedItem?.id,
+            itemName: newName,
+            itemDescription: newDescription
+        });
+
+        editedItem = null;
+        newName = "";
+        newDescription = "";
+    }
+
+    function cancelEdit() {
+        editedItem = null;
+        newName = "";
+        newDescription = "";
     }
 
     function handleDropItem(itemId: number) {
@@ -56,11 +90,18 @@
         destinationInventoryId = null;
     }
 
-    function handleDiscardItem(itemId: number) {
+    function handleDiscardItem(item: Item) {
+        discardedItem = item;
+    }
+
+    function confirmDiscard() {
         send('DISCARD_ITEM', {
             campaignCode: game.campaignCode,
-            itemId
+            itemId: discardedItem?.id,
+            ownerId: game.player?.id
         });
+
+        discardedItem = null;
     }
 
     function handleTransferItem(item: Item) {
@@ -83,20 +124,17 @@
     }
 
     function handleChangeItemEquipStatus(item: Item, status: string) {
-        let isHolstered = item.realSize > item.size && item.size === 1.0;
-        let isEquipped = item.realSize > item.size && item.size === 0.0;
-    
         if(status === "EQUIP") {
             send("CHANGE_ITEM_EQUIP_STATUS", {
                 campaignCode: game.campaignCode,
                 itemId: item.id,
-                status: isEquipped ? "UNEQUIPPED" : "EQUIPPED"
+                status: isEquipped(item) ? "UNEQUIPPED" : "EQUIPPED"
             })
         } else {
             send("CHANGE_ITEM_EQUIP_STATUS", {
                 campaignCode: game.campaignCode,
                 itemId: item.id,
-                status: isHolstered ? "UNEQUIPPED" : "HOLSTERED"
+                status: isHolstered(item) ? "UNEQUIPPED" : "HOLSTERED"
             })
         }
     }
@@ -115,6 +153,7 @@
 
 <main class={mainContainer}>
     {#if game.player}
+        <h2>Used Slots: {inventory?.used}/{inventory?.capacity}</h2>
         <table class={inventoryTable}>
         <colgroup>
             <col style="width: 20%" />
@@ -133,12 +172,12 @@
         <tbody class={tableBody}>
             {#each items as item}
             <tr class={tableRow}>
-                <td class={itemNameCell}>{item.name}</td>
+                <td class={itemNameCell}>{item.name}</td>    
                 <td class={tableCell}>{item.description}</td>
                 <td class={metaCell}>{item.size}</td>
                 <td class={tableCell}>
                 <div class={actionsGroup}>
-                    <button class={actionDanger} onclick={() => handleDiscardItem(item.id)}>
+                    <button class={actionDanger} onclick={() => handleDiscardItem(item)}>
                         <span class={actionDangerFront}>Discard</span>
                     </button>
                         <button class={actionNeutral} onclick={() => handleTransferItem(item)}>
@@ -150,11 +189,14 @@
                     <button class={actionDanger} onclick={() => handleDropItem(item.id)}>
                         <span class={actionDangerFront}>Drop</span>
                     </button>
-                    <button class={actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "EQUIP")}>
-                        <span class={actionNeutralFront}>Equip/Unequip</span>
+                    <button class={isEquipped(item) ? actionGreen : actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "EQUIP")}>
+                        <span class={isEquipped(item) ? actionGreenFront : actionNeutralFront}>{isEquipped(item) ? "Unequip" : "Equip"}</span>
                     </button>
-                    <button class={actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "HOLSTER")}>
-                        <span class={actionNeutralFront}>Holster/Unholster</span>
+                    <button class={isHolstered(item) ? actionGreen : actionNeutral} onclick={() => handleChangeItemEquipStatus(item, "HOLSTER")}>
+                        <span class={isHolstered(item) ? actionGreenFront : actionNeutralFront}>{isHolstered(item) ? "Unholster" : "Holster"}</span>
+                    </button>
+                    <button class={actionNeutral} onclick={() => handleEditItem(item)}>
+                        <span class={actionNeutralFront}>Edit</span>
                     </button>
                 </div>
                 </td>
@@ -170,15 +212,15 @@
         <table class={inventoryTable}>
         <colgroup>
             <col style="width: 30%" />
-            <col style="width: 30%" />
-            <col style="width: 5%" />
-            <col style="width: 5%" />
-            <col style="width: 30%" />
+            <!-- <col style="width: 30%" /> -->
+            <col style="width: 10%" />
+            <col style="width: 10%" />
+            <col style="width: 50%" />
         </colgroup>
         <thead class={tableHead}>
             <tr>
                 <th class={tableHeaderCell}>Item</th>
-                <th class={tableHeaderCell}>Description</th>
+                <!-- <th class={tableHeaderCell}>Description</th> -->
                 <th class={tableHeaderCell}>Size</th>
                 <th class={tableHeaderCell}>Capacity</th>
                 <th class="{tableHeaderCell} text-end">Actions</th>
@@ -188,24 +230,24 @@
             {#each bags as bag}
             <tr class={tableRow}>
                 <td class={itemNameCell}>{bag.name}</td>
-                <td class={tableCell}>{bag.description}</td>
+                <!-- <td class={tableCell}>{bag.description}</td> -->
                 <td class={metaCell}>{bag.size}</td>
                 <td class={metaCell}>{bag.bag?.used}/{bag.bag?.capacity}</td>
                 <td class={tableCell}>
-                <div class={actionsGroup}>
-                    <button class={actionDanger} onclick={() => handleDiscardItem(bag.id)}>
-                    <span class={actionDangerFront}>Discard</span>
-                    </button>
-                    <button class={actionNeutral} onclick={() => handleTransferItem(bag)}>
-                    <span class={actionNeutralFront}>Transfer</span>
-                    </button>
-                    <button class={actionGreen} onclick={() => handleOpenInventory(bag.id)}>
-                    <span class={actionGreenFront}>Open</span>
-                    </button>
-                    <button class={actionDanger} onclick={() => handleDropItem(bag.id)}>
-                    <span class={actionDangerFront}>Drop</span>
-                    </button>
-                </div>
+                    <div class={actionsGroup}>
+                        <button class={actionDanger} onclick={() => handleDiscardItem(bag)}>
+                            <span class={actionDangerFront}>Discard</span>
+                        </button>
+                        <button class={actionNeutral} onclick={() => handleTransferItem(bag)}>
+                            <span class={actionNeutralFront}>Transfer</span>
+                        </button>
+                        <button class={actionGreen} onclick={() => handleOpenInventory(bag.id)}>
+                            <span class={actionGreenFront}>Open</span>
+                        </button>
+                        <button class={actionDanger} onclick={() => handleDropItem(bag.id)}>
+                            <span class={actionDangerFront}>Drop</span>
+                        </button>
+                    </div>
                 </td>
             </tr>
             {/each}
@@ -342,6 +384,81 @@
 				</button>
 				<button type="submit" class={primary}>
 					<span class={primaryFront}>Drop</span>
+				</button>
+			</div>
+		</form>
+	</div>
+{/if}
+
+{#if editedItem}
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Drop item note"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+		<div class="fixed inset-0 bg-beaver-dark/60"></div>
+        <form
+			class="relative z-10 flex w-full max-w-md flex-col gap-4 rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+			onsubmit={(event) => {
+				event.preventDefault();
+				confirmEdit();
+			}}
+		>
+			<label for="new-name" class={field}>
+				Name
+				<input
+					id="new-name"
+					type="text"
+					class={input}
+					bind:value={newName}
+                    placeholder={editedItem.name}
+				/>
+			</label>
+			<label for="new-description" class={field}>
+				Description
+				<input
+					id="new-description"
+					type="text"
+					class={input}
+					bind:value={newDescription}
+                    placeholder={editedItem.description}
+				/>
+			</label>
+			<div class="mt-2 flex justify-end gap-3">
+				<button class={actionGreen} type="submit">
+                    <span class={actionGreenFront}>Save</span>
+                </button>
+                <button class={actionDanger} onclick={cancelEdit}>
+                    <span class={actionDangerFront}>Cancel</span>
+                </button>
+			</div>
+		</form>
+    </div>
+{/if}
+
+{#if discardedItem !== null}
+    <div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Discard item confirmation"
+		class="fixed inset-0 z-20 flex items-center justify-center p-4"
+	>
+		<div class="fixed inset-0 bg-beaver-dark/60"></div>
+		<form
+			class="relative z-10 flex w-full max-w-md flex-col gap-4 rounded-none border-4 border-beaver-darkYellow bg-beaver-lightYellow p-6 text-beaver-dark shadow-[0_8px_24px_rgba(38,38,38,0.4)]"
+			onsubmit={(event) => {
+				event.preventDefault();
+				confirmDiscard();
+			}}
+		>
+            <h2>Are you sure you want to discard {discardedItem.name}?</h2>
+			<div class="mt-2 flex justify-end gap-3">
+				<button type="button" class={secondary} onclick={() => (discardedItem = null)}>
+					<span class={secondaryFront}>Cancel</span>
+				</button>
+				<button type="submit" class={primary}>
+					<span class={primaryFront}>Discard</span>
 				</button>
 			</div>
 		</form>

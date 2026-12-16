@@ -1,8 +1,10 @@
 package com.sarddo.bag_beaver.service;
 
+import com.sarddo.bag_beaver.model.FreeItem;
 import com.sarddo.bag_beaver.model.Inventory;
 import com.sarddo.bag_beaver.model.Item;
 import com.sarddo.bag_beaver.model.ItemEquipStatus;
+import com.sarddo.bag_beaver.repository.FreeItemRepository;
 import com.sarddo.bag_beaver.repository.InventoryRepository;
 import com.sarddo.bag_beaver.repository.ItemRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -15,10 +17,13 @@ import java.util.Optional;
 public class ItemService {
     private final ItemRepository itemRepository;
     private final InventoryRepository inventoryRepository;
+    private final FreeItemRepository freeItemRepository;
 
-    public ItemService(ItemRepository itemRepository, InventoryRepository inventoryRepository) {
+    public ItemService(ItemRepository itemRepository, InventoryRepository inventoryRepository,
+                       FreeItemRepository freeItemRepository) {
         this.itemRepository = itemRepository;
         this.inventoryRepository = inventoryRepository;
+        this.freeItemRepository = freeItemRepository;
     }
 
     public Item createItem(String name, String description, Double size) {
@@ -34,12 +39,17 @@ public class ItemService {
         return item;
     }
 
+    @Transactional
     public void deleteItem(Long itemId) {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
         if (item.getInventory() != null) {
             item.getInventory().removeItem(item);
         }
+
+        Optional<FreeItem> freeItem = freeItemRepository.findByItem_Id(itemId);
+
+        freeItem.ifPresent(freeItemRepository::delete);
         itemRepository.delete(item);
     }
 
@@ -75,12 +85,14 @@ public class ItemService {
         }
     }
 
+    @Transactional
     public void changeItemName(Long itemId, String name) {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
         item.setName(name);
     }
 
+    @Transactional
     public void changeItemDescription(Long itemId, String description) {
         Item item = itemRepository.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Item not found"));
